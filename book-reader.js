@@ -1,4 +1,4 @@
-/* Interleaf · Read as a Book. Optional manual page-turning reader.
+/* Apocrypha · Read as a Book. Optional manual page-turning reader.
    Works and covers are read from the existing archive; no duplicate uploads. */
 (function(){
   'use strict';
@@ -34,14 +34,14 @@
   const nextFrame=()=>new Promise(resolve=>requestAnimationFrame(()=>resolve()));
 
   function pageDesign(kind,html,running,workId){
-    return {kind,html,running:running||'INTERLEAF',workId:workId||''};
+    return {kind,html,running:running||'APOCRYPHA',workId:workId||''};
   }
 
   function introPage(book){
     return pageDesign('intro',
-      '<div class="br-title-inner"><div class="br-edition">THE INTERLEAF ARCHIVE</div>'+
+      '<div class="br-title-inner"><div class="br-edition">THE APOCRYPHA ARCHIVE</div>'+
       '<span class="br-ornament">✦</span><h1>'+escapeHtml(book.title)+'</h1>'+
-      '<div class="br-title-rule"></div><p>'+escapeHtml(book.owner||'Interleaf')+'</p>'+
+      '<div class="br-title-rule"></div><p>'+escapeHtml(book.owner||'Apocrypha')+'</p>'+
       (book.cover_artist?'<p class="br-cover-artist">Cover by '+escapeHtml(book.cover_artist)+'</p>':'')+
       '<span class="br-title-year">'+escapeHtml(book.year||'')+'</span></div>',
       'THE TITLE PAGE');
@@ -63,7 +63,7 @@
   function contentPageHtml(page,index,total){
     return '<div class="br-page-pad"><div class="br-running-title">'+escapeHtml(page.running)+'</div>'+
       '<div class="br-copy'+(page.kind==='art'?' br-copy-art':'')+'">'+page.html+'</div>'+
-      '<div class="br-page-foot"><span>INTERLEAF</span><span>'+String(index+1).padStart(2,'0')+
+      '<div class="br-page-foot"><span>APOCRYPHA</span><span>'+String(index+1).padStart(2,'0')+
       ' / '+String(total).padStart(2,'0')+'</span></div></div>';
   }
 
@@ -91,7 +91,7 @@
     }
     const title='<div class="br-story-heading"><span class="br-chapter-kicker">'+
       escapeHtml(work.kind==='Gambar'?'ILLUSTRATION':'WRITTEN WORK')+'</span><h2>'+
-      escapeHtml(work.title)+'</h2><p>by '+escapeHtml(work.author||'Interleaf')+'</p></div>';
+      escapeHtml(work.title)+'</h2><p>by '+escapeHtml(work.author||'Apocrypha')+'</p></div>';
     if(!parts.length)return [pageDesign('story',
       title+(raw||'<p class="br-empty">Belum ada teks dalam karya ini.</p>'),work.title,work.id)];
     const flat=parts.map(part=>part.node.nodeValue).join('');
@@ -164,7 +164,7 @@
           '<div class="br-illustration"><span class="br-chapter-kicker">ARTWORK</span>'+
           '<img src="'+escapeHtml(work.img)+'" alt="'+escapeHtml(work.title)+'" loading="lazy">'+
           '<div class="br-art-caption"><strong>'+escapeHtml(work.title)+'</strong>'+
-          '<span>'+escapeHtml(work.author||'Interleaf')+'</span></div></div>',
+          '<span>'+escapeHtml(work.author||'Apocrypha')+'</span></div></div>',
           work.title,work.id));
       }
       if(work.html&&work.html.trim()){
@@ -173,13 +173,13 @@
         result.push(pageDesign('story',
           '<div class="br-story-heading"><span class="br-chapter-kicker">WRITTEN WORK</span>'+
           '<h2>'+escapeHtml(work.title)+'</h2><p>by '+
-          escapeHtml(work.author||'Interleaf')+'</p></div>'+
+          escapeHtml(work.author||'Apocrypha')+'</p></div>'+
           '<p class="br-empty">Belum ada isi karya.</p>',
           work.title,work.id));
       }
     }
     if(result.length%2)result.push(pageDesign('blank',
-      '<div class="br-endmark">❦</div>','INTERLEAF'));
+      '<div class="br-endmark">❦</div>','APOCRYPHA'));
     return result;
   }
 
@@ -194,7 +194,7 @@
     overlay.innerHTML=
       '<div class="br-reader-ui">'+
       '<header class="br-topbar">'+
-        '<div class="br-brand"><span class="br-brand-mark">I.</span><span>INTERLEAF <small>READ AS A BOOK</small></span></div>'+
+        '<div class="br-brand"><span class="br-brand-mark">I.</span><span>APOCRYPHA <small>READ AS A BOOK</small></span></div>'+
         '<div class="br-header-actions">'+
           '<button type="button" class="br-top-button" data-br-action="close-book" hidden>Close Book</button>'+
           '<button type="button" class="br-top-button br-exit" data-br-action="exit" aria-label="Keluar dari Read as a Book">✕ <span>Exit</span></button>'+
@@ -240,7 +240,7 @@
     right.innerHTML=contentPageHtml(display,visibleIdx,total);
     // The back of the front cover mirrors the currently visible left page.
     // As the cover settles at -180deg it looks exactly like the page beneath,
-    // eliminating the abrupt INTERLEAF -> title-page visual swap.
+    // eliminating the abrupt APOCRYPHA -> title-page visual swap.
     const insideCover=state.overlay.querySelector('.br-inside-cover');
     if(insideCover)insideCover.innerHTML=showMobile?'':left.innerHTML;
     updateControls(state);

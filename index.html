@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Interleaf</title>
+<title>Apocrypha</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,500;1,600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
 <style>
@@ -526,15 +526,17 @@ input,textarea,select{display:block;width:100%;margin-top:4px;padding:8px 10px;f
 <link rel="stylesheet" href="./palette.css">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="./studio-layout.css">
+<link rel="stylesheet" href="./apocrypha.css">
 </head>
 <body>
-<div id="app"><div class="stage"><div class="folder"><div class="top"><h1>Interleaf<small>sedang membuka arsip...</small></h1></div><p class="empty">Membuka ruang menulis lokal.</p></div></div></div>
+<div id="app"><div class="stage"><div class="folder"><div class="top"><h1>Apocrypha<small>sedang membuka arsip...</small></h1></div><p class="empty">Membuka ruang menulis lokal.</p></div></div></div>
 <dialog id="dlg"></dialog>
 <script src="./local-store.js"></script>
 <script src="./book-reader.js"></script>
 <script src="./echoes.js"></script>
 <script src="./writer-tools.js"></script>
 <script src="./writer.js"></script>
+<script src="./worlds.js"></script>
 <script>
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -546,14 +548,14 @@ const user=()=>({id:'local-writer'});
 const isAdmin=()=>true;
 const isMember=()=>true;
 const canManage=row=>!!row;
-let db={folders:[],books:[],works:[],carousel:[],contributors:[]},loadingError=null,dataReady=false,homeShowcaseTimer=null;
+let db={folders:[],books:[],works:[],carousel:[],contributors:[],universes:[],multiverses:[]},loadingError=null,dataReady=false,homeShowcaseTimer=null;
 
 function publicUrl(path){
   if(!path)return null;
   return localStore.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
 }
-function mapFolder(x){return {id:x.id,name:x.name,note:x.note||'',created_by:x.created_by};}
-function mapBook(x){return {id:x.id,fid:x.folder_id,title:x.title,owner:x.owner_name||'Interleaf',cover_artist:x.cover_artist||'',year:x.year||'',img:publicUrl(x.cover_path),cover_path:x.cover_path,created_by:x.created_by,createdAt:x.created_at,updatedAt:x.updated_at};}
+function mapFolder(x){return {id:x.id,name:x.name,note:x.note||'',universeId:x.universe_id||null,img:publicUrl(x.cover_path),cover_path:x.cover_path||null,created_by:x.created_by};}
+function mapBook(x){return {id:x.id,fid:x.folder_id,parentId:x.parent_id||null,pageType:x.page_type||'Manuscript',title:x.title,owner:x.owner_name||'Apocrypha',cover_artist:x.cover_artist||'',year:x.year||'',img:publicUrl(x.cover_path),cover_path:x.cover_path,created_by:x.created_by,createdAt:x.created_at,updatedAt:x.updated_at};}
 function mapWork(x){return {id:x.id,bid:x.book_id,title:x.title,author:x.author_name||'',kind:x.kind,text:x.text_content||'',img:publicUrl(x.image_path),image_path:x.image_path,music_url:x.music_url||'',music_title:x.music_title||'',music_artist:x.music_artist||'',created_by:x.created_by,createdAt:x.created_at,updatedAt:x.updated_at,versions:Array.isArray(x.versions)?x.versions:[],marginNotes:Array.isArray(x.margin_notes)?x.margin_notes:[]};}
 
 function mapContributor(x){return {id:x.id,name:x.name,role:x.creative_role,img:publicUrl(x.photo_path),photo_path:x.photo_path,telegram_url:x.telegram_url||'',created_by:x.created_by};}
@@ -733,24 +735,26 @@ async function refreshData(){
     localStore.from('books').select('*').order('created_at',{ascending:true}),
     localStore.from('works').select('*').order('created_at',{ascending:true}),
     localStore.from('carousel_slides').select('*').order('created_at',{ascending:false}),
-    localStore.from('contributors').select('*').order('created_at',{ascending:true})
+    localStore.from('contributors').select('*').order('created_at',{ascending:true}),
+    localStore.from('universes').select('*').order('created_at',{ascending:true}),
+    localStore.from('multiverses').select('*').order('created_at',{ascending:true})
   ]);
   const failed=results.find(x=>x.error);
   if(failed){loadingError=failed.error.message;throw failed.error;}
-  db={folders:(results[0].data||[]).map(mapFolder),books:(results[1].data||[]).map(mapBook),works:(results[2].data||[]).map(mapWork),carousel:(results[3].data||[]).map(mapCarousel),contributors:(results[4].data||[]).map(mapContributor)};
+  db={folders:(results[0].data||[]).map(mapFolder),books:(results[1].data||[]).map(mapBook),works:(results[2].data||[]).map(mapWork),carousel:(results[3].data||[]).map(mapCarousel),contributors:(results[4].data||[]).map(mapContributor),universes:results[5].data||[],multiverses:results[6].data||[]};
 }
 function authNote(){return '<div class="authline">Local preview · only on this browser</div>';}
 const siteNav=()=>{
   const route=location.hash.slice(1).split('/')[0];
-  return '<nav class="site-nav" aria-label="Navigasi utama Interleaf">'+
+  return '<nav class="site-nav" aria-label="Navigasi utama Apocrypha">'+
     '<button type="button" data-go="" class="'+(!route?'is-current':'')+'">Home</button>'+
     '<button type="button" data-scroll-collections>The Collections</button>'+
     '<button type="button" data-go="contributors" class="'+(['contributors','member'].includes(route)?'is-current':'')+'">The Contributors</button>'+
-    '<button type="button" data-go="search" class="archive-nav-search '+(route==='search'?'is-current':'')+'" aria-label="Search Interleaf">'+
+    '<button type="button" data-go="search" class="archive-nav-search '+(route==='search'?'is-current':'')+'" aria-label="Search Apocrypha">'+
       '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg> Search</button>'+
     (isMember()?'<button type="button" data-go="drafts" class="'+(route==='drafts'?'is-current':'')+'">My Drafts ('+localWorkDrafts().length+')</button>':'')+'</nav>';
 };
-const frame=(h,sub,note,body,back,tabs='')=>'<div class="stage '+(tabs?'has-project-tabs':'')+'">'+tabs+'<div class="folder">'+(back===undefined?'':'<div class="backbar"><a class="back-link" data-go="'+back+'" tabindex="0">← kembali</a></div>')+'<div class="top"><h1'+(h==='Interleaf'?' class="home-title"':'')+'>'+h+(sub?'<small>'+sub+'</small>':'')+'</h1><div class="note"><div>'+ (note||'') +'</div>'+authNote()+'</div></div>'+siteNav()+body+'<div class="foot">'+(back===undefined?'<a class="archive-link" data-go="" tabindex="0">arsip</a>':'')+'<span>'+new Date().getFullYear()+'</span></div></div></div>';
+const frame=(h,sub,note,body,back,tabs='')=>'<div class="stage '+(tabs?'has-project-tabs':'')+'">'+tabs+'<div class="folder">'+(back===undefined?'':'<div class="backbar"><a class="back-link" data-go="'+back+'" tabindex="0">← kembali</a></div>')+'<div class="top"><h1'+(h==='Apocrypha'?' class="home-title"':'')+'>'+h+(sub?'<small>'+sub+'</small>':'')+'</h1><div class="note"><div>'+ (note||'') +'</div>'+authNote()+'</div></div>'+siteNav()+body+'<div class="foot">'+(back===undefined?'<a class="archive-link" data-go="" tabindex="0">arsip</a>':'')+'<span>'+new Date().getFullYear()+'</span></div></div></div>';
 
 function projectTabs(activeId){
   return '<nav class="project-tabs" aria-label="Navigasi project">'+db.folders.map(f=>'<button type="button" class="project-tab '+(f.id===activeId?'active':'')+'" data-go="f/'+esc(f.id)+'" '+(f.id===activeId?'aria-current="page"':'')+'>'+esc(f.name)+'</button>').join('')+(isAdmin()?'<button type="button" class="project-tab add" data-act="addf" aria-label="Tambah project" title="Tambah project">+</button>':'')+'</nav>';
@@ -787,7 +791,7 @@ function spineBook(title,image,go,index,meta){
   return '<div class="shelf-spine" tabindex="0" role="link" data-go="'+esc(go)+'" aria-label="Buka '+esc(title)+'" title="'+esc(title)+(meta?' · '+esc(meta):'')+'" style="--spine-width:'+width+'px;--spine-height:'+height+'px">'+
     picture+'<span class="shelf-spine-overlay" aria-hidden="true"></span>'+
     '<span class="shelf-spine-name">'+esc(title)+'</span>'+
-    '<span class="shelf-spine-imprint" aria-hidden="true">INTERLEAF</span></div>';
+    '<span class="shelf-spine-imprint" aria-hidden="true">APOCRYPHA</span></div>';
 }
 function shelfDisplay(books,plusMode,emptyText){
   return '<div class="shelf-display"><div class="shelf-books" role="group" aria-label="Deretan punggung buku">'+
@@ -815,7 +819,7 @@ function switchLibraryView(button){
 }
 
 
-/* Interleaf Search · public, client-side discovery across the existing archive. */
+/* Apocrypha Search · public, client-side discovery across the existing archive. */
 const ARCHIVE_SEARCH_TYPES=[
  {id:'all',label:'All'},
  {id:'project',label:'Projects'},
@@ -857,8 +861,8 @@ function archiveSearchItems(){
  db.folders.forEach(f=>add('project',f.id,f.name,'Project','Explore this collection',f.note,''));
  db.books.forEach(b=>{
    const folder=byFolder.get(b.fid);
-   add('cover',b.id,b.title,'Cover · '+(folder?.name||'Interleaf'),
-     b.cover_artist?'Illustrated by '+b.cover_artist:'By '+(b.owner||'Interleaf'),
+   add('cover',b.id,b.title,'Cover · '+(folder?.name||'Apocrypha'),
+     b.cover_artist?'Illustrated by '+b.cover_artist:'By '+(b.owner||'Apocrypha'),
      [b.year,b.owner,b.cover_artist].join(' '),b.img);
  });
  db.works.forEach(w=>{
@@ -866,8 +870,8 @@ function archiveSearchItems(){
    const folder=cover&&byFolder.get(cover.fid);
    const text=archivePlainText(w.text);
    add('work',w.id,w.title,
-      (w.kind||'Work')+' · '+(cover?.title||'Interleaf'),
-      'By '+(w.author||'Interleaf'),
+      (w.kind||'Work')+' · '+(cover?.title||'Apocrypha'),
+      'By '+(w.author||'Apocrypha'),
       [w.author,w.kind,cover?.title,folder?.name,text].join(' '),w.img||cover?.img||'');
  });
  db.contributors.forEach(c=>add('contributor',c.id,c.name,
@@ -903,12 +907,12 @@ function archiveSearchResult(item){
    '<span class="archive-search-result-arrow" aria-hidden="true">↗</span></button>';
 }
 function archiveSearchPage(){
- return '<section class="archive-search-page" aria-label="Search Interleaf">'+
+ return '<section class="archive-search-page" aria-label="Search Apocrypha">'+
    '<label class="archive-search-overline" for="archive-search-input">FIND IN THE ARCHIVE</label>'+
    '<div class="archive-search-field">'+
      '<svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="10.8" cy="10.8" r="7.3"/><path d="m16.2 16.2 5 5"/></svg>'+
      '<input id="archive-search-input" data-archive-search type="search" value="'+esc(archiveSearchQuery)+'"'+
-     ' placeholder="Search stories, covers, artists…" autocomplete="off" spellcheck="false" aria-label="Cari di arsip Interleaf">'+
+     ' placeholder="Search stories, covers, artists…" autocomplete="off" spellcheck="false" aria-label="Cari di arsip Apocrypha">'+
      '<kbd>Ctrl K</kbd></div>'+
    '<p class="archive-search-help">Search by title, author, illustrator, project, or contributor. You can also find words within published writing.</p>'+
    '<div class="archive-search-filters" data-archive-search-filters aria-label="Filter hasil pencarian"></div>'+
@@ -930,7 +934,7 @@ function updateArchiveSearchResults(){
    holder.innerHTML='<div class="archive-search-empty">'+
      '<span class="archive-search-empty-art" aria-hidden="true">✧</span>'+
      '<h2>Every creation has a story.</h2>'+
-     '<p>Enter a name, title, or a few words to discover the works within Interleaf.</p>'+
+     '<p>Enter a name, title, or a few words to discover the works within Apocrypha.</p>'+
      '<span class="archive-search-library-count">'+db.folders.length+' projects · '+db.books.length+' covers · '+db.works.length+' works · '+db.contributors.length+' contributors</span>'+
      '</div>';
    return;
@@ -981,7 +985,7 @@ window.addEventListener('resize',()=>updateReadingProgress());
 
 
 /* Writing-first dashboard. Existing editor and archive routes remain available. */
-const deskRoutes=new Set(['','all','drafts','collections','writing']);
+const deskRoutes=new Set(['','all','drafts','collections','writing','projects','project','universes','universe','multiverses','multiverse','templates']);
 const deskIcons={
  home:'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',
  search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>',
@@ -1061,7 +1065,7 @@ function renderDesk(route,id){
  const heading=({'':'Your writing desk',all:'All writings',drafts:'Drafts',collections:'Collections',writing:'Writing details'})[route]||'Your writing desk';
  const nav=deskNav('','Home','home',route)+deskNav('all','All writings','file',route,writings.length)+deskNav('drafts','Drafts','draft',route,drafts.length)+deskNav('collections','Collections','folder',route,db.folders.length)+deskNav('search','Search','search',route);
  const folders=db.folders.length?db.folders.map(f=>deskNav('f/'+f.id,f.name,'folder',route)).join(''):'<div class="il-sidebar-empty">Your collections appear here.</div>';
- const sidebar='<aside class="il-sidebar" aria-label="Workspace navigation"><div class="il-mobile-top"><button type="button" class="il-brand" data-go=""><span class="il-brand-mark">i.</span><span class="il-brand-name">interleaf<small>YOUR WRITING SPACE</small></span></button><button type="button" class="il-mobile-menu" data-desk-menu aria-expanded="false" aria-label="Toggle workspace menu">'+deskIcon('menu')+'</button></div><nav class="il-nav"><div class="il-nav-label">Workspace</div>'+nav+'</nav><nav class="il-nav"><div class="il-nav-label">Collections <button type="button" class="il-add-mini" data-act="addf" aria-label="New collection">'+deskIcon('plus')+'</button></div>'+folders+'</nav><nav class="il-nav"><div class="il-nav-label">Library</div>'+deskNav('archive','Archive view','book',route)+deskNav('contributors','Profiles','user',route)+'</nav><div class="il-side-bottom"><div class="il-local"><span class="il-local-dot"></span>Local workspace</div><p>Only on this browser. No cloud sync yet.</p></div></aside>';
+ const sidebar='<aside class="il-sidebar" aria-label="Workspace navigation"><div class="il-mobile-top"><button type="button" class="il-brand" data-go=""><span class="il-brand-mark">a.</span><span class="il-brand-name">apocrypha<small>YOUR WRITING SPACE</small></span></button><button type="button" class="il-mobile-menu" data-desk-menu aria-expanded="false" aria-label="Toggle workspace menu">'+deskIcon('menu')+'</button></div><nav class="il-nav"><div class="il-nav-label">Workspace</div>'+nav+'</nav><nav class="il-nav"><div class="il-nav-label">Collections <button type="button" class="il-add-mini" data-act="addf" aria-label="New collection">'+deskIcon('plus')+'</button></div>'+folders+'</nav><nav class="il-nav"><div class="il-nav-label">Library</div>'+deskNav('archive','Archive view','book',route)+deskNav('contributors','Profiles','user',route)+'</nav><div class="il-side-bottom"><div class="il-local"><span class="il-local-dot"></span>Local workspace</div><p>Only on this browser. No cloud sync yet.</p></div></aside>';
  const top='<header class="il-topbar"><div class="il-breadcrumb"><span>Workspace</span>'+deskIcon('arrow')+'<strong>'+esc(route?heading:'Home')+'</strong></div><div class="il-top-actions"><button type="button" class="il-secondary" data-go="search">'+deskIcon('search')+' Search</button>'+deskNewButton()+'</div></header>';
  const date=new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});
  const sub=route==='drafts'?'Unfinished thoughts, saved on this device.':route==='collections'?'Organize your writing into spaces of its own.':route==='all'?'Everything you are working on, in one place.':'A little space between thought and ink.';
@@ -1077,7 +1081,7 @@ function renderDesk(route,id){
  else if(route==='drafts'){content=deskSection('In progress',deskList(drafts,'No unfinished drafts','Create a writing, then add a draft.',true),'<small>'+drafts.length+' drafts</small>');}
  else if(route==='collections'){content='<div id="home-collections">'+deskSection('Your collections',deskCollections(),'<small>'+db.folders.length+' collections</small>')+'</div>';}
  else if(route==='writing'){content=selected?writingDetail(selected):'<div class="il-empty"><strong>Writing not found</strong>'+deskLink('all','Back to writings')+'</div>';}
- return '<div class="il-desk">'+sidebar+'<main class="il-main">'+top+'<div class="il-wrap">'+(route==='writing'?'':welcome)+content+'<footer class="il-foot"><em>Words take root here.</em><span>Interleaf · Local preview</span></footer></div></main></div>';
+ return '<div class="il-desk">'+sidebar+'<main class="il-main">'+top+'<div class="il-wrap">'+(route==='writing'?'':welcome)+content+'<footer class="il-foot"><em>Words take root here.</em><span>Apocrypha · Local preview</span></footer></div></main></div>';
 }
 
 let deskCreating=false;
@@ -1092,7 +1096,7 @@ async function startDeskWriting(){
   let folder=db.folders.find(f=>f.name==='Inbox');
   if(!folder){const r=await localStore.from('folders').insert({name:'Inbox',note:'',created_by:user().id}).select().single();if(r.error)throw r.error;folder=r.data;}
   path=await uploadImage(values.file,'covers',1100);
-  const r=await localStore.from('books').insert({folder_id:folder.id,title,owner_name:'Interleaf',year:new Date().getFullYear(),cover_path:path,created_by:user().id}).select().single();
+  const r=await localStore.from('books').insert({folder_id:folder.id,title,owner_name:'Apocrypha',year:new Date().getFullYear(),cover_path:path,created_by:user().id}).select().single();
   if(r.error)throw r.error;
   created=true;
   await refreshData();
@@ -1132,9 +1136,9 @@ function render(){
   document.body.classList.toggle('il-writer-active',t==='editor'&&!loadingError);
   document.body.classList.toggle('il-workspace',deskRoutes.has(t)&&!loadingError);
   if(t==='editor'&&!loadingError){window.InterleafWriter.mount(A,id);return;}
-  if(deskRoutes.has(t)&&!loadingError){A.innerHTML=renderDesk(t,id);return;}
+  if(deskRoutes.has(t)&&!loadingError){A.innerHTML=ApocryphaWorlds.render(t,id);return;}
   if(loadingError){
-    A.innerHTML=frame('Interleaf','', 'Tidak dapat memuat arsip', '<p class="empty">Penyimpanan lokal belum dapat dibuka: '+esc(loadingError)+'</p><button class="btn" data-act="retry">Coba lagi</button>');
+    A.innerHTML=frame('Apocrypha','', 'Tidak dapat memuat arsip', '<p class="empty">Penyimpanan lokal belum dapat dibuka: '+esc(loadingError)+'</p><button class="btn" data-act="retry">Coba lagi</button>');
     return;
   }
   if(t==='f'&&db.folders.find(x=>x.id===id)){
@@ -1152,7 +1156,7 @@ function render(){
     if(canManage(b))actions='<a data-act="editb">edit cover</a> · <a data-act="delb">hapus cover</a>';
     const project=db.folders.find(f=>f.id===b.fid);
     A.innerHTML=frame(esc(project?project.name:'Project'),'',actions,
-      '<div class="book"><div class="card book-detail-cover"><div class="cover">'+cover(b)+'</div></div><div><div class="br-detail-heading"><h2>'+esc(b.title)+'</h2><button type="button" class="br-launch" data-book-mode="open" aria-label="Read as a Book"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7c-2.5-2-5.5-2-9-1v13c3.5-1 6.5-1 9 1 2.5-2 5.5-2 9-1V6c-3.5-1-6.5-1-9 1Z"/><path d="M12 7v13"/></svg><span>Read as a Book</span></button></div><p class="card" style="margin:0"><p>oleh Interleaf ('+esc(b.year)+')</p></p>'+(b.cover_artist?'<p class="cover-credit">Cover dibuat/digambar oleh '+esc(b.cover_artist)+'</p>':'')+'<div class="works">'+(ws.length?ws.map(w=>'<div class="work" data-go="w/'+w.id+'" tabindex="0"><span>'+esc(w.title)+'</span><em>'+esc(w.author)+', '+esc(w.kind.toLowerCase())+'</em></div>').join(''):'<div class="empty">Belum ada karya. Tambahkan yang pertama.</div>')+'</div>'+
+      '<div class="book"><div class="card book-detail-cover"><div class="cover">'+cover(b)+'</div></div><div><div class="br-detail-heading"><h2>'+esc(b.title)+'</h2><button type="button" class="br-launch" data-book-mode="open" aria-label="Read as a Book"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7c-2.5-2-5.5-2-9-1v13c3.5-1 6.5-1 9 1 2.5-2 5.5-2 9-1V6c-3.5-1-6.5-1-9 1Z"/><path d="M12 7v13"/></svg><span>Read as a Book</span></button></div><p class="card" style="margin:0"><p>oleh Apocrypha ('+esc(b.year)+')</p></p>'+(b.cover_artist?'<p class="cover-credit">Cover dibuat/digambar oleh '+esc(b.cover_artist)+'</p>':'')+'<div class="works">'+(ws.length?ws.map(w=>'<div class="work" data-go="w/'+w.id+'" tabindex="0"><span>'+esc(w.title)+'</span><em>'+esc(w.author)+', '+esc(w.kind.toLowerCase())+'</em></div>').join(''):'<div class="empty">Belum ada karya. Tambahkan yang pertama.</div>')+'</div>'+
       (isMember()?'<button class="btn pri" data-act="addw">Tambah karya</button>':'')+
       (isMember()&&localWorkDrafts().some(d=>d.bookId===b.id)?'<section class="book-drafts"><h3>Draft di browser ini</h3>'+localWorkDrafts().filter(d=>d.bookId===b.id).map(draftRow).join('')+'</section>':'')+'</div></div>','f/'+b.fid);
   }else if(t==='w'&&db.works.find(x=>x.id===id)){
@@ -1162,7 +1166,7 @@ function render(){
     const workContent=(w.img?'<img src="'+esc(w.img)+'" alt="'+esc(w.title)+'">':'')+(w.text?InterleafWriterTools.withNotes(w.text):'');
     const soundtrack=workSoundtrack(w);
     const readerSoundtrack=workSoundtrack(w,true);
-    const reader=w.kind==='Tulisan'?'<div class="reading-launch"><button type="button" class="btn" data-reading-action="open">Reading Mode ↗</button></div><section class="reader-overlay" data-reader-overlay data-theme="paper" aria-label="Reading Mode"><div class="reader-toolbar"><span class="reader-kicker">INTERLEAF · READING MODE</span><div class="reader-actions"><button type="button" class="reader-control" data-reading-action="smaller" aria-label="Perkecil huruf">A−</button><button type="button" class="reader-control" data-reading-action="larger" aria-label="Perbesar huruf">A+</button><button type="button" class="reader-control" data-reading-action="width">Lebar teks</button><button type="button" class="reader-control" data-reading-action="theme">Tema: Kertas</button><button type="button" class="reader-control" data-reading-action="close">Tutup ✕</button><span class="reader-progress-label" data-reading-progress-label>0%</span></div><div class="reader-progress-track" role="progressbar" aria-label="Progres membaca" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="reader-progress-fill" data-reading-progress></div></div></div><article class="reader-content read" data-reader-content>'+readerSoundtrack+workContent+echoMarkup(w.id)+'</article></section>':'';
+    const reader=w.kind==='Tulisan'?'<div class="reading-launch"><button type="button" class="btn" data-reading-action="open">Reading Mode ↗</button></div><section class="reader-overlay" data-reader-overlay data-theme="paper" aria-label="Reading Mode"><div class="reader-toolbar"><span class="reader-kicker">APOCRYPHA · READING MODE</span><div class="reader-actions"><button type="button" class="reader-control" data-reading-action="smaller" aria-label="Perkecil huruf">A−</button><button type="button" class="reader-control" data-reading-action="larger" aria-label="Perbesar huruf">A+</button><button type="button" class="reader-control" data-reading-action="width">Lebar teks</button><button type="button" class="reader-control" data-reading-action="theme">Tema: Kertas</button><button type="button" class="reader-control" data-reading-action="close">Tutup ✕</button><span class="reader-progress-label" data-reading-progress-label>0%</span></div><div class="reader-progress-track" role="progressbar" aria-label="Progres membaca" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="reader-progress-fill" data-reading-progress></div></div></div><article class="reader-content read" data-reader-content>'+readerSoundtrack+workContent+echoMarkup(w.id)+'</article></section>':'';
     A.innerHTML=frame(esc(w.title),'oleh '+linkedContributorName(w.author),actions,
       (w.kind==='Tulisan'?'<div class="reading-launch"><button type="button" class="btn" data-reading-action="open">Reading Mode ↗</button></div>':'')+soundtrack+'<div class="read">'+workContent+'</div>'+echoMarkup(w.id)+reader.replace('<div class="reading-launch"><button type="button" class="btn" data-reading-action="open">Reading Mode ↗</button></div>',''),'b/'+w.bid);
     mountReadingProgress(A);
@@ -1198,14 +1202,14 @@ function render(){
       '<div class="work" role="link" tabindex="0" data-go="w/'+esc(w.id)+'"><span>'+esc(w.title)+'</span><span class="member-work-meta">'+esc(w.kind)+'</span></div>'
     ).join(''):'<p class="empty">Belum ada karya dengan nama penulis/pelukis yang sesuai.</p>';
     const body='<div class="contributor-detail"><div class="contributor-photo"><img src="'+esc(c.img)+'" alt="Foto '+esc(c.name)+'"></div><div>'+
-      '<span class="section-kicker">INTERLEAF CONTRIBUTOR</span><h2>'+esc(c.name)+'</h2>'+
+      '<span class="section-kicker">APOCRYPHA CONTRIBUTOR</span><h2>'+esc(c.name)+'</h2>'+
       '<span class="contributor-role">'+esc(c.role)+'</span>'+(c.telegram_url?'<p class="contributor-telegram"><a href="'+esc(c.telegram_url)+'" target="_blank" rel="noopener noreferrer" aria-label="Buka Telegram '+esc(c.name)+'">✈ Telegram ↗</a></p>':'')+'<p class="contributor-count">'+works.length+' Published Work'+(works.length===1?'':'s')+'</p>'+
       '<div class="works">'+list+'</div></div></div>';
     A.innerHTML=frame('The Contributors','Profil member',actions,body,'contributors');
   }else{
     const coverCount=db.books.length,workCount=db.works.length;
     const welcome='<div class="showcase-slide welcome-slide is-active"><section class="home-intro"><div class="intro-copy"><span class="intro-eyebrow">A living archive · Est. 2026</span><p>A quiet space to write, collect, and revisit the words that matter.</p><span class="intro-handle">YOUR INDEPENDENT WRITING SPACE</span></div><div class="intro-mark"><strong>I.</strong><span>THE CREATIVE<br>COLLECTIONS</span></div></section></div>';
-    const workSlides=(db.carousel||[]).map((slide,i)=>'<a class="showcase-slide work-slide" href="'+esc(slide.target_url)+'" target="_blank" rel="noopener noreferrer" aria-label="Buka karya '+esc(slide.title)+' di tautan aslinya"><img class="work-slide-image" src="'+esc(slide.img)+'" alt="'+esc(slide.title)+'"><span class="work-slide-shade"></span><span class="work-slide-copy"><span class="work-slide-kicker">FROM THE INTERLEAF COLLECTION</span><strong>'+esc(slide.title)+'</strong>'+(slide.author_name?'<span class="work-slide-author">oleh '+esc(slide.author_name)+'</span>':'')+(slide.caption?'<span class="work-slide-caption">'+esc(slide.caption)+'</span>':'')+'<span class="work-slide-link">VIEW ORIGINAL POST ↗</span></span></a>').join('');
+    const workSlides=(db.carousel||[]).map((slide,i)=>'<a class="showcase-slide work-slide" href="'+esc(slide.target_url)+'" target="_blank" rel="noopener noreferrer" aria-label="Buka karya '+esc(slide.title)+' di tautan aslinya"><img class="work-slide-image" src="'+esc(slide.img)+'" alt="'+esc(slide.title)+'"><span class="work-slide-shade"></span><span class="work-slide-copy"><span class="work-slide-kicker">FROM THE APOCRYPHA COLLECTION</span><strong>'+esc(slide.title)+'</strong>'+(slide.author_name?'<span class="work-slide-author">oleh '+esc(slide.author_name)+'</span>':'')+(slide.caption?'<span class="work-slide-caption">'+esc(slide.caption)+'</span>':'')+'<span class="work-slide-link">VIEW ORIGINAL POST ↗</span></span></a>').join('');
     const showcaseCount=(db.carousel||[]).length+1;
     const showcaseControls=showcaseCount>1?'<div class="showcase-controls"><span class="showcase-count"><span data-showcase-current>01</span> / '+String(showcaseCount).padStart(2,'0')+'</span><div class="showcase-dots">'+Array.from({length:showcaseCount},(_,i)=>'<button type="button" class="showcase-dot '+(i===0?'active':'')+'" data-showcase-dot="'+i+'" aria-label="Slide '+(i+1)+'" '+(i===0?'aria-current="true"':'')+'></button>').join('')+'</div><div class="showcase-arrows"><button type="button" data-showcase-prev aria-label="Slide sebelumnya">‹</button><button type="button" data-showcase-next aria-label="Slide berikutnya">›</button></div></div>':'';
     const showcase='<section class="home-showcase" data-home-showcase><div class="showcase-track">'+welcome+workSlides+'</div>'+showcaseControls+'</section>';
@@ -1214,7 +1218,7 @@ function render(){
     const add=isAdmin()?'<div class="card add" data-act="addf" tabindex="0"><div class="cover" style="aspect-ratio:1.35;margin-top:12px">+</div><h3>Folder baru</h3><p>Tambahkan koleksi</p></div>':'';
     const colophon='<div class="home-colophon"><span>AN OPEN SHELF FOR CREATIVE WORK</span><span>WORDS · IMAGES · IDEAS</span></div>';
     const carouselAdmin=isAdmin()?'<section class="carousel-admin"><div class="carousel-admin-head"><span>SHOWCASE MANAGEMENT</span><button type="button" data-act="add-carousel">＋ Add Carousel</button></div>'+((db.carousel||[]).map(slide=>'<div class="carousel-admin-row"><span>'+esc(slide.title)+'</span><span><a data-act="edit-carousel" data-slide-id="'+esc(slide.id)+'">edit</a> · <a data-act="delete-carousel" data-slide-id="'+esc(slide.id)+'">hapus</a></span></div>').join(''))+'</section>':'';
-    A.innerHTML=frame('Interleaf','', '- explore the archive -',showcase+heading+'<div class="grid home-grid">'+cards+add+'</div>'+colophon+carouselAdmin);
+    A.innerHTML=frame('Apocrypha','', '- explore the archive -',showcase+heading+'<div class="grid home-grid">'+cards+add+'</div>'+colophon+carouselAdmin);
     mountHomeShowcase();
   }
 }
@@ -1354,7 +1358,7 @@ function ask(title,fields,options={}){
     }).join('');
     const statusMarkup=workDraft?'<span class="work-draft-status" data-draft-status role="status">'+(options.draftId?'Draft dimuat dari browser ini.':'Autosave aktif · hanya di browser ini')+'</span>':'';
     const workButtons=workDraft?'<button type="button" class="btn" data-work-draft-save>Simpan Draft</button><button type="button" class="btn" data-work-preview>Pratinjau</button>':'';
-    const previewMarkup=workDraft?'<section class="publish-preview" data-work-preview-pane hidden aria-label="Pratinjau karya"><div class="publish-preview-toolbar"><span>INTERLEAF · PREVIEW BEFORE PUBLISHING</span><button type="button" data-work-preview-close>← Kembali ke Editor</button></div><div class="publish-preview-body" data-work-preview-content></div></section>':'';
+    const previewMarkup=workDraft?'<section class="publish-preview" data-work-preview-pane hidden aria-label="Pratinjau karya"><div class="publish-preview-toolbar"><span>APOCRYPHA · PREVIEW BEFORE PUBLISHING</span><button type="button" data-work-preview-close>← Kembali ke Editor</button></div><div class="publish-preview-body" data-work-preview-content></div></section>':'';
     d.innerHTML='<form><h2>'+title+'</h2>'+controls+statusMarkup+'<div class="btns '+(workDraft?'work-draft-actions':'')+'"><button type="button" class="btn" id="x">Batal</button>'+workButtons+'<button class="btn pri">'+(workDraft?(options.editWorkId?'Simpan Perubahan':'Save to library'):'Simpan')+'</button></div></form>'+previewMarkup;
     d.showModal();
     let savedRichRange=null;
@@ -1625,8 +1629,9 @@ async function uploadImage(file,kind,maxSize){
 }
 
 async function performAction(act,id,t){
+  if(act.startsWith('world-')){await ApocryphaWorlds.action(act,id);return;}
   if(act==='retry'){await refreshData();render();return;}
-  if(act==='new-writing'){await startDeskWriting();return;}
+  if(act==='new-writing'){await ApocryphaWorlds.action('world-new-page',t==='project'?id:null);return;}
   if(act==='edit-writing'){await editDeskWriting(id);return;}
   if(act==='new-draft'){await addDeskDraft(id);return;}
   if(act==='add-member'||act==='edit-member'){
@@ -1746,7 +1751,7 @@ async function performAction(act,id,t){
     if(!v)return;
     const path=await uploadImage(v.file,'covers',900);
     const year=parseInt(v.year,10)||null;
-    const r=await localStore.from('books').insert({folder_id:id,title:v.title,owner_name:'Interleaf',cover_artist:v.cover_artist,year:year,cover_path:path,created_by:user().id});
+    const r=await localStore.from('books').insert({folder_id:id,title:v.title,owner_name:'Apocrypha',cover_artist:v.cover_artist,year:year,cover_path:path,created_by:user().id});
     if(r.error){if(path)await localStore.storage.from(BUCKET).remove([path]);throw r.error;}
     await refreshData();render();return;
   }
@@ -1775,7 +1780,7 @@ async function performAction(act,id,t){
     const v=await ask('Edit cover',[{k:'title',l:'Judul cover',req:true,v:b.title},{k:'cover_artist',l:'Cover dibuat/digambar oleh',req:true,v:b.cover_artist},{k:'year',l:'Tahun',v:b.year},{k:'file',l:'Ganti gambar cover (opsional)',t:'file'}]);
     if(!v)return;
     const path=v.file&&v.file.size?await uploadImage(v.file,'covers',900):b.cover_path;
-    const r=await localStore.from('books').update({title:v.title,owner_name:'Interleaf',cover_artist:v.cover_artist,year:parseInt(v.year,10)||null,cover_path:path}).eq('id',id);
+    const r=await localStore.from('books').update({title:v.title,owner_name:'Apocrypha',cover_artist:v.cover_artist,year:parseInt(v.year,10)||null,cover_path:path}).eq('id',id);
     if(r.error)throw r.error;
     await refreshData();render();return;
   }
@@ -1787,6 +1792,7 @@ async function performAction(act,id,t){
   }
 
   if(act==='delf'){
+    if(db.books.some(b=>b.fid===id)){throw Error('Move or remove pages before deleting this project.');}
     if(!isAdmin())throw new Error('Hanya admin yang dapat menghapus folder.');
     if(!confirm('Hapus folder beserta semua cover dan karya di dalamnya?'))return;
     const books=db.books.filter(b=>b.fid===id),bookIds=books.map(b=>b.id);
@@ -1796,6 +1802,7 @@ async function performAction(act,id,t){
     await refreshData();location.hash='';render();return;
   }
   if(act==='delb'){
+    if(db.books.some(b=>b.parentId===id)||localWorkDrafts().some(d=>d.bookId===id))throw Error('Move or remove child pages and drafts before deleting this page.');
     const b=db.books.find(x=>x.id===id);if(!canManage(b))throw new Error('Anda tidak memiliki izin menghapus cover ini.');
     if(!confirm('Hapus cover beserta seluruh karyanya?'))return;
     const w=await localStore.from('works').delete().eq('book_id',id);if(w.error)throw w.error;
@@ -1888,7 +1895,7 @@ document.addEventListener('click',async e=>{
   if(g){const next=g.dataset.go;if(location.hash.slice(1)===next){if(next==='')window.scrollTo(0,0);return;}location.hash=next;return;}
   const a=e.target.closest('[data-act]');
   if(!a)return;
-  try{await performAction(a.dataset.act,a.dataset.draftId||a.dataset.writingId||a.dataset.slideId||location.hash.slice(1).split('/')[1],location.hash.slice(1).split('/')[0]);}
+  try{await performAction(a.dataset.act,a.dataset.worldId||a.dataset.draftId||a.dataset.writingId||a.dataset.slideId||location.hash.slice(1).split('/')[1],location.hash.slice(1).split('/')[0]);}
   catch(error){console.error(error);alert(error.message||'Terjadi kesalahan.');}
 });
 document.addEventListener('keydown',e=>{
@@ -1914,7 +1921,7 @@ window.addEventListener('hashchange',render);
 function showBootError(message){
   const app=$('#app');
   if(!app)return;
-  app.innerHTML='<div class="stage"><div class="folder"><div class="top"><h1>Interleaf<small>arsip belum dapat dibuka</small></h1></div><p class="empty">'+esc(message||'Penyimpanan lokal belum tersedia.')+'</p><button class="btn pri" type="button" onclick="location.reload()">Muat ulang</button></div></div>';
+  app.innerHTML='<div class="stage"><div class="folder"><div class="top"><h1>Apocrypha<small>arsip belum dapat dibuka</small></h1></div><p class="empty">'+esc(message||'Penyimpanan lokal belum tersedia.')+'</p><button class="btn pri" type="button" onclick="location.reload()">Muat ulang</button></div></div>';
 }
 (async function init(){
   try{await refreshData();dataReady=true;render();}
