@@ -520,6 +520,8 @@ input,textarea,select{display:block;width:100%;margin-top:4px;padding:8px 10px;f
 }
 </style>
 <link rel="stylesheet" href="./book-reader.css">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./workspace.css">
 </head>
 <body>
 <div id="app"><div class="stage"><div class="folder"><div class="top"><h1>Interleaf<small>sedang membuka arsip...</small></h1></div><p class="empty">Membuka ruang menulis lokal.</p></div></div></div>
@@ -546,7 +548,7 @@ function publicUrl(path){
 }
 function mapFolder(x){return {id:x.id,name:x.name,note:x.note||'',created_by:x.created_by};}
 function mapBook(x){return {id:x.id,fid:x.folder_id,title:x.title,owner:x.owner_name||'Interleaf',cover_artist:x.cover_artist||'',year:x.year||'',img:publicUrl(x.cover_path),cover_path:x.cover_path,created_by:x.created_by};}
-function mapWork(x){return {id:x.id,bid:x.book_id,title:x.title,author:x.author_name||'',kind:x.kind,text:x.text_content||'',img:publicUrl(x.image_path),image_path:x.image_path,music_url:x.music_url||'',music_title:x.music_title||'',music_artist:x.music_artist||'',created_by:x.created_by};}
+function mapWork(x){return {id:x.id,bid:x.book_id,title:x.title,author:x.author_name||'',kind:x.kind,text:x.text_content||'',img:publicUrl(x.image_path),image_path:x.image_path,music_url:x.music_url||'',music_title:x.music_title||'',music_artist:x.music_artist||'',created_by:x.created_by,createdAt:x.created_at,updatedAt:x.updated_at};}
 
 function mapContributor(x){return {id:x.id,name:x.name,role:x.creative_role,img:publicUrl(x.photo_path),photo_path:x.photo_path,telegram_url:x.telegram_url||'',created_by:x.created_by};}
 function normalizeTelegramUrl(value){
@@ -964,11 +966,94 @@ function mountReadingProgress(root){
 }
 window.addEventListener('resize',()=>updateReadingProgress());
 
+
+/* Writing-first dashboard. Existing editor and archive routes remain available. */
+const deskRoutes=new Set(['','all','drafts','collections']);
+const deskIcons={
+ home:'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',
+ search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>',
+ file:'<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v5h4M9 12h6m-6 4h6"/>',
+ draft:'<path d="M12 3H5v18h14v-8M9 15l1-4 8-8 3 3-8 8z"/>',
+ folder:'<path d="M3 7V5h7l2 3h9v12H3z"/>',
+ plus:'<path d="M12 5v14M5 12h14"/>',
+ arrow:'<path d="m9 18 6-6-6-6"/>',
+ pen:'<path d="m4 20 4-1 11-11-3-3L5 16zM13 8l3 3"/>',
+ book:'<path d="M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1zM12 6v14"/>',
+ user:'<circle cx="12" cy="8" r="3.5"/><path d="M4 21v-3a8 8 0 0 1 16 0v3"/>',
+ menu:'<path d="M4 6h16M4 12h16M4 18h16"/>'
+};
+function deskIcon(name){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(deskIcons[name]||deskIcons.file)+'</svg>';}
+function deskNav(route,name,icon,active,count){
+ return '<button type="button" class="il-nav-btn'+(active===route?' is-active':'')+'" data-go="'+esc(route)+'"'+(active===route?' aria-current="page"':'')+'>'+deskIcon(icon)+'<span>'+esc(name)+'</span>'+(count===undefined?'':'<span class="il-count">'+esc(count)+'</span>')+'</button>';
+}
+function deskNewButton(label='New writing'){return '<button type="button" class="il-primary" data-act="new-writing">'+deskIcon('plus')+esc(label)+'</button>';}
+function deskDate(value){if(!value)return '—';const date=new Date(value);return Number.isNaN(date.getTime())?'—':date.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});}
+function deskDocuments(){
+ const drafts=localWorkDrafts().map(d=>({id:d.id,title:d.fields.title||'Untitled draft',bookId:d.bookId,kind:d.fields.kind||'Tulisan',date:d.updatedAt,draft:true}));
+ const saved=db.works.map(w=>({id:w.id,title:w.title||'Untitled',bookId:w.bid,kind:w.kind,date:w.updatedAt||w.createdAt,draft:false}));
+ return [...drafts,...saved].sort((a,b)=>(new Date(b.date||0).getTime()||0)-(new Date(a.date||0).getTime()||0));
+}
+function deskList(items,emptyTitle,emptyDescription){
+ if(!items.length)return '<div class="il-empty">'+deskIcon('file')+'<strong>'+esc(emptyTitle)+'</strong><p>'+esc(emptyDescription)+'</p><button type="button" class="il-text-btn" data-act="new-writing">'+deskIcon('plus')+' Start writing</button></div>';
+ return '<div class="il-list"><div class="il-list-head"><span>Title</span><span>Status</span><span>Updated</span><span></span></div>'+items.map(item=>{
+  const book=db.books.find(b=>b.id===item.bookId),folder=book&&db.folders.find(f=>f.id===book.fid);
+  const subtitle=[folder?.name,book?.title].filter(Boolean).join(' / ')||'Personal workspace';
+  const route=item.draft?'data-act="resume-draft" data-draft-id="'+esc(item.id)+'"':'data-go="w/'+esc(item.id)+'"';
+  return '<button type="button" class="il-doc" '+route+'>'+ '<span class="il-doc-main">'+deskIcon(item.draft?'draft':'file')+'<span class="il-doc-copy"><strong>'+esc(item.title)+'</strong><small>'+esc(subtitle)+'</small></span></span><span class="il-status'+(item.draft?'':' saved')+'">'+(item.draft?'Draft':'Saved locally')+'</span><span class="il-doc-date">'+esc(deskDate(item.date))+'</span>'+deskIcon('arrow')+'</button>';
+ }).join('')+'</div>';
+}
+function deskCollections(limit){
+ const folders=typeof limit==='number'?db.folders.slice(0,limit):db.folders;
+ return '<div class="il-collections">'+folders.map(f=>{
+   const books=db.books.filter(b=>b.fid===f.id);
+   const ids=new Set(books.map(b=>b.id)),count=db.works.filter(w=>ids.has(w.bid)).length;
+   return '<button type="button" class="il-collection" data-go="f/'+esc(f.id)+'">'+deskIcon('folder')+'<strong>'+esc(f.name)+'</strong><small>'+books.length+' '+(books.length===1?'notebook':'notebooks')+' · '+count+' '+(count===1?'writing':'writings')+'</small></button>';
+ }).join('')+'<button type="button" class="il-collection il-new-collection" data-act="addf">'+deskIcon('plus')+'<strong>New collection</strong><small>Keep related writings together</small></button></div>';
+}
+function deskSection(title,body,extra=''){return '<section class="il-section"><header class="il-section-head"><h2>'+title+'</h2>'+extra+'</header>'+body+'</section>';}
+function deskLink(route,label){return '<button type="button" class="il-text-btn" data-go="'+esc(route)+'">'+esc(label)+deskIcon('arrow')+'</button>';}
+function renderDesk(route){
+ const items=deskDocuments(),drafts=items.filter(x=>x.draft),saved=items.filter(x=>!x.draft);
+ const heading=({'':'Your writing desk',all:'All writings',drafts:'Drafts',collections:'Collections'})[route]||'Your writing desk';
+ const nav=deskNav('','Home','home',route)+deskNav('all','All writings','file',route,items.length)+deskNav('drafts','Drafts','draft',route,drafts.length)+deskNav('collections','Collections','folder',route,db.folders.length)+deskNav('search','Search','search',route);
+ const folders=db.folders.length?db.folders.map(f=>deskNav('f/'+f.id,f.name,'folder',route)).join(''):'<div class="il-sidebar-empty">Your collections appear here.</div>';
+ const sidebar='<aside class="il-sidebar" aria-label="Workspace navigation"><div class="il-mobile-top"><button type="button" class="il-brand" data-go=""><span class="il-brand-mark">i.</span><span class="il-brand-name">interleaf<small>YOUR WRITING SPACE</small></span></button><button type="button" class="il-mobile-menu" data-desk-menu aria-expanded="false" aria-label="Toggle workspace menu">'+deskIcon('menu')+'</button></div><nav class="il-nav"><div class="il-nav-label">Workspace</div>'+nav+'</nav><nav class="il-nav"><div class="il-nav-label">Collections <button type="button" class="il-add-mini" data-act="addf" aria-label="New collection">'+deskIcon('plus')+'</button></div>'+folders+'</nav><nav class="il-nav"><div class="il-nav-label">Library</div>'+deskNav('archive','Archive view','book',route)+deskNav('contributors','Profiles','user',route)+'</nav><div class="il-side-bottom"><div class="il-local"><span class="il-local-dot"></span>Local workspace</div><p>Only on this browser. No cloud sync yet.</p></div></aside>';
+ const top='<header class="il-topbar"><div class="il-breadcrumb"><span>Workspace</span>'+deskIcon('arrow')+'<strong>'+esc(route?heading:'Home')+'</strong></div><div class="il-top-actions"><button type="button" class="il-secondary" data-go="search">'+deskIcon('search')+' Search</button>'+deskNewButton()+'</div></header>';
+ const date=new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});
+ const sub=route==='drafts'?'Unfinished thoughts, saved on this device.':route==='collections'?'Organize your writing into spaces of its own.':route==='all'?'Everything you are working on, in one place.':'A little space between thought and ink.';
+ const welcome='<div class="il-welcome"><div><span class="il-kicker">'+(route?'YOUR WORKSPACE':'THE WRITING STUDIO')+'</span><h1>'+esc(heading)+'</h1><p>'+esc(sub)+'</p></div><span class="il-date">'+esc(date)+'</span></div>';
+ let content='';
+ if(!route){
+  const illustration='<div class="il-illustration" aria-hidden="true"><svg viewBox="0 0 160 132" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M35 16h77l11 12v90H35z" fill="#f7f8f1"/><path d="M112 16v14h11M49 45h55M49 57h51M49 69h55M49 81h37M49 93h48" opacity=".65"/><path d="M31 25H22v96h90" opacity=".6"/><path d="M94 108c12-20 24-36 44-58-1 24-13 42-29 46l-15 12z" fill="#dce5d6"/><path d="m92 115 44-61M107 94l17-3M116 82l-1-14"/></svg></div>';
+  content='<section class="il-feature"><div><span class="il-kicker">A FRESH PAGE</span><h2>Begin anywhere.</h2><p>Start with a sentence, a fragment, or an entire world. The page is yours.</p>'+deskNewButton('Start a new writing')+'</div>'+illustration+'</section>'+
+    deskSection('Recent writings',deskList(items.slice(0,5),'Nothing on the page yet','Your drafts and saved writings will appear here.'),deskLink('all','View all'))+
+    '<div id="home-collections">'+deskSection('Your collections',deskCollections(5),deskLink('collections','View all'))+'</div>';
+ }else if(route==='all'){content=deskSection('Documents',deskList(items,'No writings yet','Create your first writing to get started.'),'<small>'+items.length+' items</small>');}
+ else if(route==='drafts'){content=deskSection('In progress',deskList(drafts,'No unfinished drafts','New drafts will be saved here automatically.'),'<small>'+drafts.length+' drafts</small>');}
+ else if(route==='collections'){content='<div id="home-collections">'+deskSection('Your collections',deskCollections(),'<small>'+db.folders.length+' collections</small>')+'</div>';}
+ return '<div class="il-desk">'+sidebar+'<main class="il-main">'+top+'<div class="il-wrap">'+welcome+content+'<footer class="il-foot"><em>Words take root here.</em><span>Interleaf · Local preview</span></footer></div></main></div>';
+}
+let deskCreating=false;
+async function startDeskWriting(){
+ if(deskCreating||$('#dlg').open)return;
+ deskCreating=true;
+ try{
+  let folder=db.folders.find(f=>f.name==='Inbox');
+  if(!folder){const r=await localStore.from('folders').insert({name:'Inbox',note:'',created_by:user().id}).select().single();if(r.error)throw r.error;folder=r.data;}
+  let book=db.books.find(b=>b.fid===folder.id&&b.title==='Untitled notebook');
+  if(!book){const r=await localStore.from('books').insert({folder_id:folder.id,title:'Untitled notebook',owner_name:'Interleaf',year:new Date().getFullYear(),created_by:user().id}).select().single();if(r.error)throw r.error;book=r.data;}
+  await refreshData();
+  await openWorkComposer(book.id);
+ }finally{deskCreating=false;}
+}
+
 function render(){
   if(window.InterleafBookReader)window.InterleafBookReader.destroy();
   stopHomeShowcase();
   const parts=location.hash.slice(1).split('/'),t=parts[0],id=parts[1];
   const A=$('#app');window.scrollTo(0,0);
+  document.body.classList.toggle('il-workspace',deskRoutes.has(t)&&!loadingError);
+  if(deskRoutes.has(t)&&!loadingError){A.innerHTML=renderDesk(t);return;}
   if(loadingError){
     A.innerHTML=frame('Interleaf','', 'Tidak dapat memuat arsip', '<p class="empty">Penyimpanan lokal belum dapat dibuka: '+esc(loadingError)+'</p><button class="btn" data-act="retry">Coba lagi</button>');
     return;
@@ -1177,7 +1262,7 @@ function ask(title,fields,options={}){
     const statusMarkup=workDraft?'<span class="work-draft-status" data-draft-status role="status">'+(options.draftId?'Draft dimuat dari browser ini.':'Autosave aktif · hanya di browser ini')+'</span>':'';
     const workButtons=workDraft?'<button type="button" class="btn" data-work-draft-save>Simpan Draft</button><button type="button" class="btn" data-work-preview>Pratinjau</button>':'';
     const previewMarkup=workDraft?'<section class="publish-preview" data-work-preview-pane hidden aria-label="Pratinjau karya"><div class="publish-preview-toolbar"><span>INTERLEAF · PREVIEW BEFORE PUBLISHING</span><button type="button" data-work-preview-close>← Kembali ke Editor</button></div><div class="publish-preview-body" data-work-preview-content></div></section>':'';
-    d.innerHTML='<form><h2>'+title+'</h2>'+controls+statusMarkup+'<div class="btns '+(workDraft?'work-draft-actions':'')+'"><button type="button" class="btn" id="x">Batal</button>'+workButtons+'<button class="btn pri">'+(workDraft?(options.editWorkId?'Simpan Perubahan':'Publikasikan'):'Simpan')+'</button></div></form>'+previewMarkup;
+    d.innerHTML='<form><h2>'+title+'</h2>'+controls+statusMarkup+'<div class="btns '+(workDraft?'work-draft-actions':'')+'"><button type="button" class="btn" id="x">Batal</button>'+workButtons+'<button class="btn pri">'+(workDraft?(options.editWorkId?'Simpan Perubahan':'Save to library'):'Simpan')+'</button></div></form>'+previewMarkup;
     d.showModal();
     let savedRichRange=null;
     const richEditor=d.querySelector('[data-rich-editor]');
@@ -1448,6 +1533,7 @@ async function uploadImage(file,kind,maxSize){
 
 async function performAction(act,id,t){
   if(act==='retry'){await refreshData();render();return;}
+  if(act==='new-writing'){await startDeskWriting();return;}
   if(act==='add-member'||act==='edit-member'){
     if(act==='add-member'&&!isMember())throw new Error('Masuk sebagai kontributor atau admin untuk menambahkan profil.');
     if(act==='edit-member'&&!isAdmin())throw new Error('Untuk keamanan akun kontributor bersama, hanya admin yang dapat mengedit profil.');
@@ -1636,6 +1722,8 @@ document.addEventListener('input',e=>{
   updateArchiveSearchResults();
 });
 document.addEventListener('click',async e=>{
+  const menu=e.target.closest('[data-desk-menu]');
+  if(menu){const sidebar=menu.closest('.il-sidebar');const open=sidebar.classList.toggle('is-expanded');menu.setAttribute('aria-expanded',String(open));return;}
   const searchCategory=e.target.closest('[data-search-category]');
   if(searchCategory){
     e.preventDefault();
@@ -1661,7 +1749,7 @@ document.addEventListener('click',async e=>{
   const collections=e.target.closest('[data-scroll-collections]');
   if(collections){
     const scrollToCollections=()=>requestAnimationFrame(()=>document.querySelector('#home-collections')?.scrollIntoView({behavior:'smooth',block:'start'}));
-    if(location.hash){
+    if(location.hash&&location.hash!=='#'){
       window.addEventListener('hashchange',scrollToCollections,{once:true});
       location.hash='';
     }else scrollToCollections();
@@ -1702,7 +1790,7 @@ document.addEventListener('click',async e=>{
     return;
   }
   const g=e.target.closest('[data-go]');
-  if(g){location.hash=g.dataset.go;return;}
+  if(g){const next=g.dataset.go;if(location.hash.slice(1)===next){if(next==='')window.scrollTo(0,0);return;}location.hash=next;return;}
   const a=e.target.closest('[data-act]');
   if(!a)return;
   try{await performAction(a.dataset.act,a.dataset.draftId||a.dataset.slideId||location.hash.slice(1).split('/')[1],location.hash.slice(1).split('/')[0]);}
