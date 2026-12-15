@@ -522,6 +522,7 @@ input,textarea,select{display:block;width:100%;margin-top:4px;padding:8px 10px;f
 <link rel="stylesheet" href="./book-reader.css">
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="./workspace.css">
+<link rel="stylesheet" href="./writer.css">
 </head>
 <body>
 <div id="app"><div class="stage"><div class="folder"><div class="top"><h1>Interleaf<small>sedang membuka arsip...</small></h1></div><p class="empty">Membuka ruang menulis lokal.</p></div></div></div>
@@ -529,6 +530,7 @@ input,textarea,select{display:block;width:100%;margin-top:4px;padding:8px 10px;f
 <script src="./local-store.js"></script>
 <script src="./book-reader.js"></script>
 <script src="./echoes.js"></script>
+<script src="./writer.js"></script>
 <script>
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -666,7 +668,7 @@ function workEditorFields(w,source){
     {k:'file',l:w?'Ganti gambar (opsional)':'Gambar (jika jenis Gambar)',t:'file'}
   ];
 }
-async function publishWork(values,bookId,workId,draftId){
+async function publishWork(values,bookId,workId,draftId,renderAfter=true){
   if(!isMember())throw new Error('Masuk sebagai kontributor untuk menerbitkan karya.');
   const existing=workId?db.works.find(w=>w.id===workId):null;
   if(workId&&!canManage(existing))throw new Error('Tidak memiliki izin mengedit karya ini.');
@@ -690,7 +692,7 @@ async function publishWork(values,bookId,workId,draftId){
     throw error;
   }
   removeLocalWorkDraft(draftId);
-  await refreshData();render();
+  await refreshData();if(renderAfter)render();
 }
 async function openWorkComposer(bookId,workId=null,draft=null){
   if(!isMember())throw new Error('Masuk sebagai kontributor untuk menulis karya.');
@@ -699,6 +701,13 @@ async function openWorkComposer(bookId,workId=null,draft=null){
   const work=workId?db.works.find(w=>w.id===workId):null;
   if(workId&&!canManage(work))throw new Error('Tidak memiliki izin mengedit karya ini.');
   if(work&&work.bid!==bookId)throw new Error('Lokasi karya tidak sesuai.');
+  if((draft?.fields.kind||work?.kind||'Tulisan')!=='Gambar'){
+    const existingDraft=draft||(workId?localWorkDrafts().find(d=>d.editWorkId===workId):null);
+    const next=existingDraft||{id:makeWorkDraftId(),bookId,editWorkId:workId||null,updatedAt:Date.now(),fields:{title:work?.title||'Untitled draft',author:work?.author||'',kind:'Tulisan',text:work?.text||'',music_url:work?.music_url||''}};
+    if(!existingDraft)storeLocalWorkDraft(next);
+    location.hash='editor/'+next.id;
+    return;
+  }
   const opts={workDraft:true,bookId,editWorkId:workId||null,draftId:draft?draft.id:null,existingImage:work?work.img:null};
   const values=await ask(work?'Edit writing':draft?'Edit draft':'Add draft',workEditorFields(work,draft?draft.fields:null),opts);
   if(!values){render();return;}
@@ -1111,11 +1120,14 @@ async function addDeskDraft(id){
 }
 
 function render(){
+  if(window.InterleafWriter&&!window.InterleafWriter.unmount())return;
   if(window.InterleafBookReader)window.InterleafBookReader.destroy();
   stopHomeShowcase();
   const parts=location.hash.slice(1).split('/'),t=parts[0],id=parts[1];
   const A=$('#app');window.scrollTo(0,0);
+  document.body.classList.toggle('il-writer-active',t==='editor'&&!loadingError);
   document.body.classList.toggle('il-workspace',deskRoutes.has(t)&&!loadingError);
+  if(t==='editor'&&!loadingError){window.InterleafWriter.mount(A,id);return;}
   if(deskRoutes.has(t)&&!loadingError){A.innerHTML=renderDesk(t,id);return;}
   if(loadingError){
     A.innerHTML=frame('Interleaf','', 'Tidak dapat memuat arsip', '<p class="empty">Penyimpanan lokal belum dapat dibuka: '+esc(loadingError)+'</p><button class="btn" data-act="retry">Coba lagi</button>');
@@ -1862,6 +1874,7 @@ document.addEventListener('click',async e=>{
   catch(error){console.error(error);alert(error.message||'Terjadi kesalahan.');}
 });
 document.addEventListener('keydown',e=>{
+  if(document.body.classList.contains('il-writer-active'))return;
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'&&
      !document.querySelector('dialog[open],.br-reader-overlay,[data-reader-overlay].is-open')){
     e.preventDefault();
