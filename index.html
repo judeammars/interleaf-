@@ -993,13 +993,13 @@ function deskDocuments(){
  const saved=db.works.map(w=>({id:w.id,title:w.title||'Untitled',bookId:w.bid,kind:w.kind,date:w.updatedAt||w.createdAt,draft:false}));
  return [...drafts,...saved].sort((a,b)=>(new Date(b.date||0).getTime()||0)-(new Date(a.date||0).getTime()||0));
 }
-function deskList(items,emptyTitle,emptyDescription){
+function deskList(items,emptyTitle,emptyDescription,manageDrafts=false){
  if(!items.length)return '<div class="il-empty">'+deskIcon('file')+'<strong>'+esc(emptyTitle)+'</strong><p>'+esc(emptyDescription)+'</p><button type="button" class="il-text-btn" data-act="new-writing">'+deskIcon('plus')+' Start writing</button></div>';
- return '<div class="il-list"><div class="il-list-head"><span>Title</span><span>Status</span><span>Updated</span><span></span></div>'+items.map(item=>{
+ return '<div class="il-list'+(manageDrafts?' il-manage-drafts':'')+'"><div class="il-list-head"><span>Title</span><span>Status</span><span>Updated</span><span></span></div>'+items.map(item=>{
   const book=db.books.find(b=>b.id===item.bookId),folder=book&&db.folders.find(f=>f.id===book.fid);
   const subtitle=[folder?.name,book?.title].filter(Boolean).join(' / ')||'Personal workspace';
   const route=item.draft?'data-act="resume-draft" data-draft-id="'+esc(item.id)+'"':'data-go="w/'+esc(item.id)+'"';
-  return '<button type="button" class="il-doc" '+route+'>'+ '<span class="il-doc-main">'+deskIcon(item.draft?'draft':'file')+'<span class="il-doc-copy"><strong>'+esc(item.title)+'</strong><small>'+esc(subtitle)+'</small></span></span><span class="il-status'+(item.draft?'':' saved')+'">'+(item.draft?'Draft':'Saved locally')+'</span><span class="il-doc-date">'+esc(deskDate(item.date))+'</span>'+deskIcon('arrow')+'</button>';
+  return (manageDrafts&&item.draft?'<div class="il-draft-entry">':'')+'<button type="button" class="il-doc" '+route+'>'+ '<span class="il-doc-main">'+deskIcon(item.draft?'draft':'file')+'<span class="il-doc-copy"><strong>'+esc(item.title)+'</strong><small>'+esc(subtitle)+'</small></span></span><span class="il-status'+(item.draft?'':' saved')+'">'+(item.draft?'Draft':'Saved locally')+'</span><span class="il-doc-date">'+esc(deskDate(item.date))+'</span>'+deskIcon('arrow')+'</button>'+(manageDrafts&&item.draft?'<button type="button" class="il-delete-draft" data-act="delete-draft" data-draft-id="'+esc(item.id)+'" aria-label="Delete draft '+esc(item.title)+'" title="Delete draft"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6"/></svg></button></div>':'');
  }).join('')+'</div>';
 }
 function deskCollections(limit){
@@ -1029,7 +1029,7 @@ function renderDesk(route){
     deskSection('Recent writings',deskList(items.slice(0,5),'Nothing on the page yet','Your drafts and saved writings will appear here.'),deskLink('all','View all'))+
     '<div id="home-collections">'+deskSection('Your collections',deskCollections(5),deskLink('collections','View all'))+'</div>';
  }else if(route==='all'){content=deskSection('Documents',deskList(items,'No writings yet','Create your first writing to get started.'),'<small>'+items.length+' items</small>');}
- else if(route==='drafts'){content=deskSection('In progress',deskList(drafts,'No unfinished drafts','New drafts will be saved here automatically.'),'<small>'+drafts.length+' drafts</small>');}
+ else if(route==='drafts'){content=deskSection('In progress',deskList(drafts,'No unfinished drafts','New drafts will be saved here automatically.',true),'<small>'+drafts.length+' drafts</small>');}
  else if(route==='collections'){content='<div id="home-collections">'+deskSection('Your collections',deskCollections(),'<small>'+db.folders.length+' collections</small>')+'</div>';}
  return '<div class="il-desk">'+sidebar+'<main class="il-main">'+top+'<div class="il-wrap">'+welcome+content+'<footer class="il-foot"><em>Words take root here.</em><span>Interleaf · Local preview</span></footer></div></main></div>';
 }

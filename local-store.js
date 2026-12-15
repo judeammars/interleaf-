@@ -34,7 +34,7 @@ class Query{
      out=(Array.isArray(this.payload)?this.payload:[this.payload]).map(v=>({...clone(v),id:uid(),created_at:new Date().toISOString()}));
      rows.push(...out);
    }else if(this.op==='update'){
-     out=rows.filter(matches);out.forEach(r=>Object.assign(r,clone(this.payload)));
+     out=rows.filter(matches);out.forEach(r=>Object.assign(r,clone(this.payload),{updated_at:new Date().toISOString()}));
    }else if(this.op==='delete'){
      out=rows.filter(matches);s.rows[this.table]=rows.filter(r=>!matches(r));
    }else{out=rows.filter(matches);}
