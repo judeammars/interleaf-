@@ -3,13 +3,13 @@
 (function(){
 'use strict';
 const KEY='interleaf.workspace.v1';
-const tables=['folders','books','works','carousel_slides','contributors','universes','multiverses','characters'];
+const tables=['folders','books','works','carousel_slides','contributors','universes','multiverses','characters','world_entries','world_links'];
 const empty=()=>({rows:Object.fromEntries(tables.map(t=>[t,[]])),images:{},echoes:{}});
 function read(){
  const raw=localStorage.getItem(KEY); if(!raw)return empty();
  const s=JSON.parse(raw);
  if(!s||!s.rows||!s.images||!s.echoes)throw Error('Invalid local workspace.');
- for(const t of ['universes','multiverses','characters'])if(!Object.hasOwn(s.rows,t))s.rows[t]=[];
+ for(const t of ['universes','multiverses','characters','world_entries','world_links'])if(!Object.hasOwn(s.rows,t))s.rows[t]=[];
  if(tables.some(t=>!Array.isArray(s.rows[t])))throw Error('Invalid local workspace.');
  return s;
 }
