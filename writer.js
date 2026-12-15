@@ -113,9 +113,10 @@ function mount(container,id){
   }else by(root,'[data-selection]').textContent='';
  }
  function restore(){
+  const range=selected&&editor.contains(selected.commonAncestorContainer)?selected.cloneRange():null;
   editor.focus({preventScroll:true});
   const s=window.getSelection();
-  if(selected&&editor.contains(selected.commonAncestorContainer)){s.removeAllRanges();s.addRange(selected);}
+  if(range){s.removeAllRanges();s.addRange(range);}
  }
  function flush(){
   clearTimeout(timer);if(!dirty)return true;
@@ -140,7 +141,7 @@ function mount(container,id){
  }
  function format(cmd,value){
   if(cmd==='undo'||cmd==='redo'){undo(cmd==='undo'?-1:1);return;}
-  restore();document.execCommand(cmd,false,value??null);capture();changed();
+  restore();document.execCommand('styleWithCSS',false,false);document.execCommand(cmd,false,value??null);capture();changed();
  }
  function updateOutline(){
   const list=by(root,'[data-outline-list]');if(!list)return;
@@ -173,12 +174,12 @@ function mount(container,id){
   if(saving)return;
   if(!flush())return;
   if(!getText().trim()){status.textContent='Write something before saving to the library.';return;}
-  saving=true;const button=by(root,'[data-iw="save"]');button.disabled=true;
+  saving=true;const button=by(root,'[data-iw="save"]');button.disabled=true;editor.contentEditable='false';title.disabled=true;author.disabled=true;
   try{
    await publishWork({...draft.fields,title:title.value.trim()||'Untitled draft',author:author.value.trim()||'Anonymous',kind:'Tulisan'},draft.bookId,draft.editWorkId||null,draft.id,false);
    dirty=false;location.hash='writing/'+book.id;
   }catch(e){status.textContent='Save failed: '+e.message;status.dataset.error='true';}
-  finally{saving=false;button.disabled=false;}
+  finally{saving=false;button.disabled=false;editor.contentEditable='true';title.disabled=false;author.disabled=false;}
  }
  function exportText(){
   const a=document.createElement('a'),url=URL.createObjectURL(new Blob([title.value+'\n\n'+getText()],{type:'text/plain;charset=utf-8'}));a.href=url;a.download=(title.value.trim()||'draft').replace(/[\\/:*?"<>|]/g,'_')+'.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
@@ -186,6 +187,7 @@ function mount(container,id){
  function goBack(){if(flush())location.hash='writing/'+book.id;}
  function onClick(e){
   const btn=e.target.closest('[data-cmd],[data-iw],[data-heading]');if(!btn)return;
+  if(saving)return;
   if(btn.dataset.cmd){format(btn.dataset.cmd);return;}
   if(btn.dataset.heading!==undefined){editor.querySelectorAll('h2,h3')[Number(btn.dataset.heading)]?.scrollIntoView({block:'start'});return;}
   switch(btn.dataset.iw){

@@ -1281,18 +1281,28 @@ async function removeCarouselImage(path){
 
 function sanitizeRichHTML(value){
   const raw=String(value??'');
-  if(!/<\/?(?:p|div|br|strong|b|em|i|u|s|ul|ol|li|blockquote|h[23])\b/i.test(raw)){
+  if(!/<\/?(?:p|div|br|strong|b|em|i|u|s|strike|span|ul|ol|li|blockquote|h[23])\b/i.test(raw)){
     return esc(raw).replace(/\r\n?|\n/g,'<br>');
   }
   const parsed=new DOMParser().parseFromString(raw,'text/html');
-  const allowed=new Set(['p','div','br','strong','b','em','i','u','s','ul','ol','li','blockquote','h2','h3']);
+  const allowed=new Set(['p','div','br','strong','b','em','i','u','s','strike','ul','ol','li','blockquote','h2','h3']);
   const clean=node=>{
     if(node.nodeType===3)return esc(node.nodeValue);
     if(node.nodeType!==1)return '';
     const tag=node.tagName.toLowerCase();
     if(['script','style','iframe','object','svg','math'].includes(tag))return '';
     const children=Array.from(node.childNodes).map(clean).join('');
+    if(tag==='span'){
+      let inner=children;
+      const style=node.style;
+      if(style.fontWeight==='bold'||Number(style.fontWeight)>=600)inner='<strong>'+inner+'</strong>';
+      if(style.fontStyle==='italic')inner='<em>'+inner+'</em>';
+      if(style.textDecoration.includes('underline'))inner='<u>'+inner+'</u>';
+      if(style.textDecoration.includes('line-through'))inner='<s>'+inner+'</s>';
+      return inner;
+    }
     if(!allowed.has(tag))return children;
+    if(tag==='strike')return '<s>'+children+'</s>';
     if(tag==='br')return '<br>';
     const alignment=['left','center','right','justify'].includes(node.style.textAlign)?' style="text-align:'+node.style.textAlign+'"':'';
     return '<'+tag+alignment+'>'+children+'</'+tag+'>';
