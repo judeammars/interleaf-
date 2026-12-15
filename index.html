@@ -527,6 +527,7 @@ input,textarea,select{display:block;width:100%;margin-top:4px;padding:8px 10px;f
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="./studio-layout.css">
 <link rel="stylesheet" href="./apocrypha.css">
+<link rel="stylesheet" href="./characters.css">
 </head>
 <body>
 <div id="app"><div class="stage"><div class="folder"><div class="top"><h1>Apocrypha<small>sedang membuka arsip...</small></h1></div><p class="empty">Membuka ruang menulis lokal.</p></div></div></div>
@@ -536,6 +537,7 @@ input,textarea,select{display:block;width:100%;margin-top:4px;padding:8px 10px;f
 <script src="./echoes.js"></script>
 <script src="./writer-tools.js"></script>
 <script src="./writer.js"></script>
+<script src="./characters.js"></script>
 <script src="./worlds.js"></script>
 <script>
 const $=s=>document.querySelector(s);
@@ -548,7 +550,7 @@ const user=()=>({id:'local-writer'});
 const isAdmin=()=>true;
 const isMember=()=>true;
 const canManage=row=>!!row;
-let db={folders:[],books:[],works:[],carousel:[],contributors:[],universes:[],multiverses:[]},loadingError=null,dataReady=false,homeShowcaseTimer=null;
+let db={folders:[],books:[],works:[],carousel:[],contributors:[],universes:[],multiverses:[],characters:[]},loadingError=null,dataReady=false,homeShowcaseTimer=null;
 
 function publicUrl(path){
   if(!path)return null;
@@ -737,11 +739,12 @@ async function refreshData(){
     localStore.from('carousel_slides').select('*').order('created_at',{ascending:false}),
     localStore.from('contributors').select('*').order('created_at',{ascending:true}),
     localStore.from('universes').select('*').order('created_at',{ascending:true}),
-    localStore.from('multiverses').select('*').order('created_at',{ascending:true})
+    localStore.from('multiverses').select('*').order('created_at',{ascending:true}),
+    localStore.from('characters').select('*').order('created_at',{ascending:true})
   ]);
   const failed=results.find(x=>x.error);
   if(failed){loadingError=failed.error.message;throw failed.error;}
-  db={folders:(results[0].data||[]).map(mapFolder),books:(results[1].data||[]).map(mapBook),works:(results[2].data||[]).map(mapWork),carousel:(results[3].data||[]).map(mapCarousel),contributors:(results[4].data||[]).map(mapContributor),universes:results[5].data||[],multiverses:results[6].data||[]};
+  db={folders:(results[0].data||[]).map(mapFolder),books:(results[1].data||[]).map(mapBook),works:(results[2].data||[]).map(mapWork),carousel:(results[3].data||[]).map(mapCarousel),contributors:(results[4].data||[]).map(mapContributor),universes:results[5].data||[],multiverses:results[6].data||[],characters:results[7].data||[]};
 }
 function authNote(){return '<div class="authline">Local preview · only on this browser</div>';}
 const siteNav=()=>{
@@ -985,7 +988,7 @@ window.addEventListener('resize',()=>updateReadingProgress());
 
 
 /* Writing-first dashboard. Existing editor and archive routes remain available. */
-const deskRoutes=new Set(['','all','drafts','collections','writing','projects','project','universes','universe','multiverses','multiverse','templates']);
+const deskRoutes=new Set(['','all','drafts','collections','writing','projects','project','universes','universe','multiverses','multiverse','templates','characters','character','universe-characters']);
 const deskIcons={
  home:'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',
  search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>',
@@ -1629,6 +1632,7 @@ async function uploadImage(file,kind,maxSize){
 }
 
 async function performAction(act,id,t){
+  if(act.startsWith('char-')){await ApocryphaCharacters.action(act,id,t);return;}
   if(act.startsWith('world-')){await ApocryphaWorlds.action(act,id);return;}
   if(act==='retry'){await refreshData();render();return;}
   if(act==='new-writing'){await ApocryphaWorlds.action('world-new-page',t==='project'?id:null);return;}
@@ -1792,7 +1796,7 @@ async function performAction(act,id,t){
   }
 
   if(act==='delf'){
-    if(db.books.some(b=>b.fid===id)){throw Error('Move or remove pages before deleting this project.');}
+    if(db.books.some(b=>b.fid===id)||db.characters.some(c=>c.project_id===id)){throw Error('Move or remove pages and characters before deleting this project.');}
     if(!isAdmin())throw new Error('Hanya admin yang dapat menghapus folder.');
     if(!confirm('Hapus folder beserta semua cover dan karya di dalamnya?'))return;
     const books=db.books.filter(b=>b.fid===id),bookIds=books.map(b=>b.id);
