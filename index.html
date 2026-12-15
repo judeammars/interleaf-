@@ -529,6 +529,8 @@ input,textarea,select{display:block;width:100%;margin-top:4px;padding:8px 10px;f
 <link rel="stylesheet" href="./apocrypha.css">
 <link rel="stylesheet" href="./characters.css">
 <link rel="stylesheet" href="./story-tools.css">
+<link rel="stylesheet" href="./preferences.css">
+<script src="./preferences.js"></script>
 </head>
 <body>
 <div id="app"><div class="stage"><div class="folder"><div class="top"><h1>Apocrypha<small>sedang membuka arsip...</small></h1></div><p class="empty">Membuka ruang menulis lokal.</p></div></div></div>
@@ -991,7 +993,7 @@ window.addEventListener('resize',()=>updateReadingProgress());
 
 
 /* Writing-first dashboard. Existing editor and archive routes remain available. */
-const deskRoutes=new Set(['','all','drafts','collections','writing','projects','project','universes','universe','multiverses','multiverse','templates','characters','character','universe-characters','story-tools','wiki','lore','timeline','plot','relationships','canon','workspace','share']);
+const deskRoutes=new Set(['','all','drafts','collections','writing','projects','project','universes','universe','multiverses','multiverse','templates','characters','character','universe-characters','story-tools','wiki','lore','timeline','plot','relationships','canon','workspace','share','settings']);
 const deskIcons={
  home:'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',
  search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>',
@@ -1007,10 +1009,10 @@ const deskIcons={
 };
 function deskIcon(name){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(deskIcons[name]||deskIcons.file)+'</svg>';}
 function deskNav(route,name,icon,active,count){
- return '<button type="button" class="il-nav-btn'+(active===route?' is-active':'')+'" data-go="'+esc(route)+'"'+(active===route?' aria-current="page"':'')+'>'+deskIcon(icon)+'<span>'+esc(name)+'</span>'+(count===undefined?'':'<span class="il-count">'+esc(count)+'</span>')+'</button>';
+ return '<button type="button" class="il-nav-btn'+(active===route?' is-active':'')+'" data-go="'+esc(route)+'"'+(active===route?' aria-current="page"':'')+'>'+deskIcon(icon)+'<span>'+esc(route.startsWith('project/')?name:ApocryphaPrefs.t(name))+'</span>'+(count===undefined?'':'<span class="il-count">'+esc(count)+'</span>')+'</button>';
 }
 function deskNewButton(label='New writing'){return '<button type="button" class="il-primary" data-act="new-writing">'+deskIcon('plus')+esc(label)+'</button>';}
-function deskDate(value){if(!value)return '—';const date=new Date(value);return Number.isNaN(date.getTime())?'—':date.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});}
+function deskDate(value){if(!value)return '—';const date=new Date(value);return Number.isNaN(date.getTime())?'—':date.toLocaleDateString(ApocryphaPrefs.locale(),{day:'numeric',month:'short',year:'numeric'});}
 function deskDocuments(){
  const drafts=localWorkDrafts().map(d=>({id:d.id,title:d.fields.title||'Untitled draft',bookId:d.bookId,kind:d.fields.kind||'Tulisan',date:d.updatedAt,draft:true}));
  const saved=db.works.map(w=>({id:w.id,title:w.title||'Untitled',bookId:w.bid,kind:w.kind,date:w.updatedAt||w.createdAt,draft:false}));
@@ -1358,14 +1360,14 @@ function ask(title,fields,options={}){
           '<button type="button" class="music-fields-remove" data-music-remove>Hapus lagu dari karya</button></div><div class="rich-area" contenteditable="true" role="textbox" aria-multiline="true" data-rich-editor="'+f.k+'" data-placeholder="Mulai tulis karya di sini...">'+value+'</div><input class="rich-value" type="hidden" name="'+f.k+'" value="'+esc(value)+'"><div class="writer-footer"><span data-writing-count class="writer-count">0 kata · 0 karakter</span><span>FOCUS WRITING</span></div></div><small class="rich-help">Pilih teks, lalu gunakan toolbar untuk mengatur format dan perataan.</small>';
       }else if(f.t==='area')input='<textarea name="'+f.k+'" rows="8">'+esc(f.v||'')+'</textarea>';
       else if(f.t==='file')input='<input type="file" name="'+f.k+'" accept="image/*">';
-      else if(f.t==='sel')input='<select name="'+f.k+'">'+f.o.map(o=>'<option '+(o===(f.v||f.o[0])?'selected':'')+'>'+esc(o)+'</option>').join('')+'</select>';
+      else if(f.t==='sel')input='<select name="'+f.k+'">'+f.o.map(o=>'<option value="'+esc(o)+'" '+(o===(f.v||f.o[0])?'selected':'')+'>'+esc(ApocryphaPrefs.t(o))+'</option>').join('')+'</select>';
       else input='<input name="'+f.k+'" type="'+(f.t==='password'?'password':f.t==='url'?'url':'text')+'" '+(f.req?'required':'')+' value="'+esc(f.v||'')+'">';
-      return f.t==='rich'?'<div class="rich-field"><div class="rich-field-label">'+f.l+'</div>'+input+'</div>':'<label>'+f.l+input+'</label>';
+      return f.t==='rich'?'<div class="rich-field"><div class="rich-field-label">'+esc(ApocryphaPrefs.t(f.l))+'</div>'+input+'</div>':'<label>'+esc(ApocryphaPrefs.t(f.l))+input+'</label>';
     }).join('');
     const statusMarkup=workDraft?'<span class="work-draft-status" data-draft-status role="status">'+(options.draftId?'Draft dimuat dari browser ini.':'Autosave aktif · hanya di browser ini')+'</span>':'';
     const workButtons=workDraft?'<button type="button" class="btn" data-work-draft-save>Simpan Draft</button><button type="button" class="btn" data-work-preview>Pratinjau</button>':'';
     const previewMarkup=workDraft?'<section class="publish-preview" data-work-preview-pane hidden aria-label="Pratinjau karya"><div class="publish-preview-toolbar"><span>APOCRYPHA · PREVIEW BEFORE PUBLISHING</span><button type="button" data-work-preview-close>← Kembali ke Editor</button></div><div class="publish-preview-body" data-work-preview-content></div></section>':'';
-    d.innerHTML='<form><h2>'+title+'</h2>'+controls+statusMarkup+'<div class="btns '+(workDraft?'work-draft-actions':'')+'"><button type="button" class="btn" id="x">Batal</button>'+workButtons+'<button class="btn pri">'+(workDraft?(options.editWorkId?'Simpan Perubahan':'Save to library'):'Simpan')+'</button></div></form>'+previewMarkup;
+    d.innerHTML='<form><h2>'+esc(ApocryphaPrefs.t(title))+'</h2>'+controls+statusMarkup+'<div class="btns '+(workDraft?'work-draft-actions':'')+'"><button type="button" class="btn" id="x">Batal</button>'+workButtons+'<button class="btn pri">'+(workDraft?(options.editWorkId?'Simpan Perubahan':'Save to library'):'Simpan')+'</button></div></form>'+previewMarkup;
     d.showModal();
     let savedRichRange=null;
     const richEditor=d.querySelector('[data-rich-editor]');

@@ -17,23 +17,23 @@ function countWords(text){
  }
  return clean.split(/\s+/u).length;
 }
-function tool(cmd,label,caption){return '<button type="button" class="iw-tool" data-cmd="'+cmd+'" title="'+esc(label)+'" aria-label="'+esc(label)+'">'+caption+'</button>';}
+function tool(cmd,label,caption){return '<button type="button" class="iw-tool" data-cmd="'+cmd+'" title="'+esc(ApocryphaPrefs.t(label))+'" aria-label="'+esc(ApocryphaPrefs.t(label))+'">'+caption+'</button>';}
 function group(...buttons){return '<div class="iw-group">'+buttons.join('')+'</div>';}
 function template(d,book){
  const toolbar=group(tool('undo','Undo (Ctrl+Z)','↶'),tool('redo','Redo (Ctrl+Shift+Z)','↷'))+
- group('<label class="iw-format"><span class="iw-sr">Paragraph style</span><select data-format aria-label="Paragraph style"><option value="p">Normal text</option><option value="h2">Heading 1</option><option value="h3">Heading 2</option><option value="blockquote">Quote</option></select></label>')+
+ group('<label class="iw-format"><span class="iw-sr">'+esc(ApocryphaPrefs.t("Paragraph style"))+'</span><select data-format aria-label="'+esc(ApocryphaPrefs.t("Paragraph style"))+'"><option value="p">'+esc(ApocryphaPrefs.t("Normal text"))+'</option><option value="h2">'+esc(ApocryphaPrefs.t("Heading 1"))+'</option><option value="h3">'+esc(ApocryphaPrefs.t("Heading 2"))+'</option><option value="blockquote">'+esc(ApocryphaPrefs.t("Quote"))+'</option></select></label>')+
  group(tool('bold','Bold (Ctrl+B)','<b>B</b>'),tool('italic','Italic (Ctrl+I)','<i>I</i>'),tool('underline','Underline (Ctrl+U)','<u>U</u>'),tool('strikeThrough','Strikethrough','<s>S</s>'))+
  group(tool('justifyLeft','Align left','<svg viewBox="0 0 24 24"><path d="M4 5h16M4 10h10M4 15h16M4 20h10"/></svg>'),tool('justifyCenter','Align center','<svg viewBox="0 0 24 24"><path d="M4 5h16M7 10h10M4 15h16M7 20h10"/></svg>'),tool('justifyRight','Align right','<svg viewBox="0 0 24 24"><path d="M4 5h16M10 10h10M4 15h16M10 20h10"/></svg>'),tool('justifyFull','Justify','<svg viewBox="0 0 24 24"><path d="M4 5h16M4 10h16M4 15h16M4 20h16"/></svg>'))+
  group(tool('insertUnorderedList','Bulleted list','• ≡'),tool('insertOrderedList','Numbered list','1 ≡'),tool('removeFormat','Clear formatting','Tₓ'))+
  group('<button type="button" class="iw-tool iw-labeled" data-iw="find">'+icon('search')+' Find &amp; replace</button>','<button type="button" class="iw-tool iw-labeled" data-iw="outline">'+icon('file')+' Outline</button>')+
- group('<button type="button" class="iw-tool iw-labeled" data-iw="footnote">¹ Footnote</button>','<button type="button" class="iw-tool iw-labeled" data-iw="history">↶ History</button>');
- return '<main class="iw-shell iw-minimal" data-iw-root data-theme="paper"><aside class="iw-library" data-library><header class="iw-library-brand"><span class="iw-brand-icon">a.</span><div><strong>Apocrypha</strong><small>Fiction studio</small></div><button type="button" data-iw="home" title="Back to workspace" aria-label="Back to workspace">'+icon('home')+'</button><button type="button" data-iw="sidebar" class="iw-sidebar-close" title="Close sidebar" aria-label="Close sidebar">×</button></header><div class="iw-library-controls"><button type="button" class="iw-button iw-quiet iw-library-new" data-iw="new-draft">+ Add draft</button><input type="search" data-doc-search placeholder="Search manuscripts…" aria-label="Search manuscripts"><div class="iw-filter"><button data-filter="all" type="button" aria-pressed="true">All</button><button data-filter="draft" type="button" aria-pressed="false">Drafts</button><button data-filter="saved" type="button" aria-pressed="false">Saved</button></div></div><div class="iw-library-list" data-library-list></div><section class="iw-library-outline" data-outline><div class="iw-outline-head"><strong>Document outline</strong><button type="button" data-iw="outline" aria-label="Toggle outline">×</button></div><div data-outline-list></div></section><footer class="iw-library-foot"><span>Local workspace</span><div class="iw-palette"><i></i><i></i><i></i><i></i><i></i></div></footer></aside><div class="iw-main"><header class="iw-top"><div class="iw-top-left"><button type="button" class="iw-back" data-iw="sidebar" aria-label="Toggle document sidebar" title="Toggle sidebar">☰</button><button type="button" class="iw-back" data-iw="back" aria-label="Back to writing" title="Back to writing">←</button><div class="iw-breadcrumb"><span>APOCRYPHA / WRITING STUDIO</span><strong>'+esc(book.title)+'</strong></div></div><div class="iw-top-actions"><span class="iw-save-state" role="status" data-save-state>Saved on this device</span><button class="iw-button iw-quiet" type="button" data-iw="read">Reading mode</button><button class="iw-button iw-quiet" type="button" data-iw="book" title="Read as a Book">Book</button><button class="iw-button iw-quiet" type="button" data-iw="focus">Focus</button><button class="iw-button iw-quiet" type="button" data-iw="settings">View</button><button class="iw-button iw-quiet" type="button" data-iw="margin">Notes</button><button class="iw-button iw-quiet" type="button" data-iw="exports">Export</button><button class="iw-button iw-primary" type="button" data-iw="save">Save to library</button></div></header>'+
- '<div class="iw-toolbar" role="toolbar" aria-label="Text formatting">'+toolbar+'</div>'+
- '<div class="iw-find" data-find-panel hidden><label>Find<input data-find placeholder="Find text"></label><label>Replace with<input data-replace placeholder="Replace with"></label><label class="iw-check"><input type="checkbox" data-case> Match case</label><div class="iw-find-actions"><span data-match-count role="status">0 matches</span><button type="button" data-iw="previous">↑</button><button type="button" data-iw="next">↓</button><button type="button" data-iw="replace">Replace</button><button type="button" data-iw="replace-all">Replace all</button><button type="button" data-iw="close-find" aria-label="Close find">×</button></div></div>'+
- '<div class="iw-settings" data-settings hidden><label>Theme<select data-pref="theme"><option value="paper">Paper</option><option value="sepia">Sepia</option><option value="dark">Dark</option></select></label><label>Typeface<select data-pref="font"><option value="serif">Serif</option><option value="sans">Sans serif</option><option value="mono">Monospace</option></select></label><label>Text size<select data-pref="size"><option>16</option><option>18</option><option>20</option><option>22</option><option>24</option><option>28</option></select></label><label>Line spacing<select data-pref="spacing"><option value="1.5">1.5</option><option value="1.8">1.8</option><option value="2">2.0</option></select></label><label>Column width<select data-pref="width"><option value="680">Focused (680px)</option><option value="860">Wide (860px)</option></select></label><label class="iw-check"><input data-pref="spell" type="checkbox"> Spellcheck</label> </div>'+
- '<div class="iw-aux" data-export-panel hidden><div class="iw-aux-head"><strong>Export manuscript</strong><button type="button" data-iw="exports">Close</button></div><div class="iw-export-buttons"><button type="button" data-export="docx">Word (.docx)</button><button type="button" data-export="pdf">Print / Save PDF</button><button type="button" data-export="md">Markdown (.md)</button><button type="button" data-export="html">HTML (.html)</button><button type="button" data-export="txt">Plain text (.txt)</button></div></div>'+
- '<div class="iw-body"><div class="iw-canvas"><article class="iw-page"><span class="iw-kicker">DRAFT · PRIVATE WORKSPACE</span><input class="iw-title" data-title placeholder="Untitled draft" aria-label="Draft title" value="'+esc(d.fields.title||'')+'"><input class="iw-author" data-author placeholder="Author name (optional)" aria-label="Author name" value="'+esc(d.fields.author||'')+'"><div class="iw-editor" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Manuscript" data-editor data-placeholder="Begin writing here…"></div><section class="iw-notes" data-notes hidden><h2>Footnotes</h2><div data-notes-list></div></section></article></div><aside class="iw-drawer" data-drawer hidden><div class="iw-drawer-tabs"><button data-iw="margin" type="button">Margin notes</button><button data-iw="history" type="button">Versions</button><button data-iw="close-drawer" type="button" aria-label="Close panel">×</button></div><section class="iw-aux" data-margin-panel><p>Private revision notes. Not part of your manuscript or exports.</p><textarea data-margin-input rows="3" placeholder="Write a note or idea…"></textarea><button class="iw-button" type="button" data-iw="add-margin">+ Add note</button><div data-margin-list></div></section><section class="iw-aux" data-history-panel hidden><div class="iw-aux-head"><strong>Version history</strong><button type="button" data-iw="checkpoint">Save version</button></div><p>Automatic checkpoints and named versions. Restore backs up your current draft.</p><input data-version-name placeholder="Version name (optional)" aria-label="Version name"><div data-history-list></div></section></aside></div>'+
- '<footer class="iw-footer"><div class="iw-stats"><span data-words>0 words</span><span data-chars>0 characters</span><span data-read>0 min read</span><span data-selection></span></div><div><button type="button" data-iw="save-draft">Save draft</button><span>Local autosave</span></div></footer></div><section class="iw-read-view" data-read-view hidden><header><button type="button" data-iw="close-read">← Back to editor</button><strong>Reading mode</strong><div><button type="button" data-iw="read-theme">Theme</button><button type="button" data-iw="read-smaller">A−</button><button type="button" data-iw="read-larger">A+</button><button type="button" data-iw="book">Read as a Book</button></div></header><article data-read-content></article></section><div class="iw-slash" data-slash hidden><strong>Insert block</strong><button type="button" data-slash-block="h2">H1 · Heading</button><button type="button" data-slash-block="h3">H2 · Subheading</button><button type="button" data-slash-block="blockquote">Quote</button><button type="button" data-slash-block="ul">Bulleted list</button><button type="button" data-slash-block="ol">Numbered list</button><button type="button" data-slash-block="note">Footnote</button></div></main>';
+ group('<button type="button" class="iw-tool iw-labeled" data-iw="footnote">'+esc(ApocryphaPrefs.t("¹ Footnote"))+'</button>','<button type="button" class="iw-tool iw-labeled" data-iw="history">'+esc(ApocryphaPrefs.t("↶ History"))+'</button>');
+ return '<main class="iw-shell iw-minimal" data-iw-root data-theme="paper"><aside class="iw-library" data-library><header class="iw-library-brand"><span class="iw-brand-icon">a.</span><div><strong>Apocrypha</strong><small>'+esc(ApocryphaPrefs.t("Fiction studio"))+'</small></div><button type="button" data-iw="home" title="'+esc(ApocryphaPrefs.t("Back to workspace"))+'" aria-label="'+esc(ApocryphaPrefs.t("Back to workspace"))+'">'+icon('home')+'</button><button type="button" data-iw="sidebar" class="iw-sidebar-close" title="'+esc(ApocryphaPrefs.t("Close sidebar"))+'" aria-label="'+esc(ApocryphaPrefs.t("Close sidebar"))+'">×</button></header><div class="iw-library-controls"><button type="button" class="iw-button iw-quiet iw-library-new" data-iw="new-draft">'+esc(ApocryphaPrefs.t("+ Add draft"))+'</button><input type="search" data-doc-search placeholder="'+esc(ApocryphaPrefs.t("Search manuscripts…"))+'" aria-label="'+esc(ApocryphaPrefs.t("Search manuscripts"))+'"><div class="iw-filter"><button data-filter="all" type="button" aria-pressed="true">'+esc(ApocryphaPrefs.t("All"))+'</button><button data-filter="draft" type="button" aria-pressed="false">'+esc(ApocryphaPrefs.t("Drafts"))+'</button><button data-filter="saved" type="button" aria-pressed="false">'+esc(ApocryphaPrefs.t("Saved"))+'</button></div></div><div class="iw-library-list" data-library-list></div><section class="iw-library-outline" data-outline><div class="iw-outline-head"><strong>'+esc(ApocryphaPrefs.t("Document outline"))+'</strong><button type="button" data-iw="outline" aria-label="'+esc(ApocryphaPrefs.t("Toggle outline"))+'">×</button></div><div data-outline-list></div></section><footer class="iw-library-foot"><span>'+esc(ApocryphaPrefs.t("Local workspace"))+'</span><div class="iw-palette"><i></i><i></i><i></i><i></i><i></i></div></footer></aside><div class="iw-main"><header class="iw-top"><div class="iw-top-left"><button type="button" class="iw-back" data-iw="sidebar" aria-label="'+esc(ApocryphaPrefs.t("Toggle document sidebar"))+'" title="'+esc(ApocryphaPrefs.t("Toggle sidebar"))+'">☰</button><button type="button" class="iw-back" data-iw="back" aria-label="'+esc(ApocryphaPrefs.t("Back to writing"))+'" title="'+esc(ApocryphaPrefs.t("Back to writing"))+'">←</button><div class="iw-breadcrumb"><span>'+esc(ApocryphaPrefs.t("APOCRYPHA / WRITING STUDIO"))+'</span><strong>'+esc(book.title)+'</strong></div></div><div class="iw-top-actions"><span class="iw-save-state" role="status" data-save-state>'+esc(ApocryphaPrefs.t("Saved on this device"))+'</span><button class="iw-button iw-quiet" type="button" data-iw="read">'+esc(ApocryphaPrefs.t("Reading mode"))+'</button><button class="iw-button iw-quiet" type="button" data-iw="book" title="'+esc(ApocryphaPrefs.t("Read as a Book"))+'">'+esc(ApocryphaPrefs.t("Book"))+'</button><button class="iw-button iw-quiet" type="button" data-iw="focus">'+esc(ApocryphaPrefs.t("Focus"))+'</button><button class="iw-button iw-quiet" type="button" data-iw="settings">'+esc(ApocryphaPrefs.t("View"))+'</button><button class="iw-button iw-quiet" type="button" data-iw="margin">'+esc(ApocryphaPrefs.t("Notes"))+'</button><button class="iw-button iw-quiet" type="button" data-iw="exports">'+esc(ApocryphaPrefs.t("Export"))+'</button><button class="iw-button iw-primary" type="button" data-iw="save">'+esc(ApocryphaPrefs.t("Save to library"))+'</button></div></header>'+
+ '<div class="iw-toolbar" role="toolbar" aria-label="'+esc(ApocryphaPrefs.t("Text formatting"))+'">'+toolbar+'</div>'+
+ '<div class="iw-find" data-find-panel hidden><label>'+esc(ApocryphaPrefs.t("Find"))+'<input data-find placeholder="'+esc(ApocryphaPrefs.t("Find text"))+'"></label><label>'+esc(ApocryphaPrefs.t("Replace with"))+'<input data-replace placeholder="'+esc(ApocryphaPrefs.t("Replace with"))+'"></label><label class="iw-check"><input type="checkbox" data-case> '+esc(ApocryphaPrefs.t("Match case"))+'</label><div class="iw-find-actions"><span data-match-count role="status">'+esc(ApocryphaPrefs.t("0 matches"))+'</span><button type="button" data-iw="previous">↑</button><button type="button" data-iw="next">↓</button><button type="button" data-iw="replace">'+esc(ApocryphaPrefs.t("Replace"))+'</button><button type="button" data-iw="replace-all">'+esc(ApocryphaPrefs.t("Replace all"))+'</button><button type="button" data-iw="close-find" aria-label="'+esc(ApocryphaPrefs.t("Close find"))+'">×</button></div></div>'+
+ '<div class="iw-settings" data-settings hidden><label>'+esc(ApocryphaPrefs.t("Theme"))+'<select data-pref="theme"><option value="workspace">'+esc(ApocryphaPrefs.t("Workspace"))+'</option><option value="paper">'+esc(ApocryphaPrefs.t("Paper"))+'</option><option value="sepia">'+esc(ApocryphaPrefs.t("Sepia"))+'</option><option value="dark">'+esc(ApocryphaPrefs.t("Dark"))+'</option></select></label><label>'+esc(ApocryphaPrefs.t("Typeface"))+'<select data-pref="font"><option value="serif">Serif</option><option value="sans">Sans serif</option><option value="mono">Monospace</option></select></label><label>'+esc(ApocryphaPrefs.t("Text size"))+'<select data-pref="size"><option>16</option><option>18</option><option>20</option><option>22</option><option>24</option><option>28</option></select></label><label>'+esc(ApocryphaPrefs.t("Line spacing"))+'<select data-pref="spacing"><option value="1.5">1.5</option><option value="1.8">1.8</option><option value="2">2.0</option></select></label><label>'+esc(ApocryphaPrefs.t("Column width"))+'<select data-pref="width"><option value="680">'+esc(ApocryphaPrefs.t("Focused (680px)"))+'</option><option value="860">'+esc(ApocryphaPrefs.t("Wide (860px)"))+'</option></select></label><label class="iw-check"><input data-pref="spell" type="checkbox"> '+esc(ApocryphaPrefs.t("Spellcheck"))+'</label> </div>'+
+ '<div class="iw-aux" data-export-panel hidden><div class="iw-aux-head"><strong>'+esc(ApocryphaPrefs.t("Export manuscript"))+'</strong><button type="button" data-iw="exports">'+esc(ApocryphaPrefs.t("Close"))+'</button></div><div class="iw-export-buttons"><button type="button" data-export="docx">Word (.docx)</button><button type="button" data-export="pdf">'+esc(ApocryphaPrefs.t("Print / Save PDF"))+'</button><button type="button" data-export="md">Markdown (.md)</button><button type="button" data-export="html">HTML (.html)</button><button type="button" data-export="txt">'+esc(ApocryphaPrefs.t("Plain text (.txt)"))+'</button></div></div>'+
+ '<div class="iw-body"><div class="iw-canvas"><article class="iw-page"><span class="iw-kicker">'+esc(ApocryphaPrefs.t("DRAFT · PRIVATE WORKSPACE"))+'</span><input class="iw-title" data-title placeholder="'+esc(ApocryphaPrefs.t("Untitled draft"))+'" aria-label="'+esc(ApocryphaPrefs.t("Draft title"))+'" value="'+esc(d.fields.title||'')+'"><input class="iw-author" data-author placeholder="'+esc(ApocryphaPrefs.t("Author name (optional)"))+'" aria-label="'+esc(ApocryphaPrefs.t("Author name"))+'" value="'+esc(d.fields.author||'')+'"><div class="iw-editor" contenteditable="true" role="textbox" aria-multiline="true" aria-label="'+esc(ApocryphaPrefs.t("Manuscript"))+'" data-editor data-placeholder="'+esc(ApocryphaPrefs.t("Begin writing here…"))+'"></div><section class="iw-notes" data-notes hidden><h2>'+esc(ApocryphaPrefs.t("Footnotes"))+'</h2><div data-notes-list></div></section></article></div><aside class="iw-drawer" data-drawer hidden><div class="iw-drawer-tabs"><button data-iw="margin" type="button">'+esc(ApocryphaPrefs.t("Margin notes"))+'</button><button data-iw="history" type="button">'+esc(ApocryphaPrefs.t("Versions"))+'</button><button data-iw="close-drawer" type="button" aria-label="'+esc(ApocryphaPrefs.t("Close panel"))+'">×</button></div><section class="iw-aux" data-margin-panel><p>'+esc(ApocryphaPrefs.t("Private revision notes. Not part of your manuscript or exports."))+'</p><textarea data-margin-input rows="3" placeholder="'+esc(ApocryphaPrefs.t("Write a note or idea…"))+'"></textarea><button class="iw-button" type="button" data-iw="add-margin">'+esc(ApocryphaPrefs.t("+ Add note"))+'</button><div data-margin-list></div></section><section class="iw-aux" data-history-panel hidden><div class="iw-aux-head"><strong>'+esc(ApocryphaPrefs.t("Version history"))+'</strong><button type="button" data-iw="checkpoint">'+esc(ApocryphaPrefs.t("Save version"))+'</button></div><p>'+esc(ApocryphaPrefs.t("Automatic checkpoints and named versions. Restore backs up your current draft."))+'</p><input data-version-name placeholder="'+esc(ApocryphaPrefs.t("Version name (optional)"))+'" aria-label="'+esc(ApocryphaPrefs.t("Version name"))+'"><div data-history-list></div></section></aside></div>'+
+ '<footer class="iw-footer"><div class="iw-stats"><span data-words>0 words</span><span data-chars>0 characters</span><span data-read>0 min read</span><span data-selection></span></div><div><button type="button" data-iw="save-draft">'+esc(ApocryphaPrefs.t("Save draft"))+'</button><span>'+esc(ApocryphaPrefs.t("Local autosave"))+'</span></div></footer></div><section class="iw-read-view" data-read-view hidden><header><button type="button" data-iw="close-read">'+esc(ApocryphaPrefs.t("← Back to editor"))+'</button><strong>'+esc(ApocryphaPrefs.t("Reading mode"))+'</strong><div><button type="button" data-iw="read-theme">'+esc(ApocryphaPrefs.t("Theme"))+'</button><button type="button" data-iw="read-smaller">A−</button><button type="button" data-iw="read-larger">A+</button><button type="button" data-iw="book">'+esc(ApocryphaPrefs.t("Read as a Book"))+'</button></div></header><article data-read-content></article></section><div class="iw-slash" data-slash hidden><strong>'+esc(ApocryphaPrefs.t("Insert block"))+'</strong><button type="button" data-slash-block="h2">'+esc(ApocryphaPrefs.t("H1 · Heading"))+'</button><button type="button" data-slash-block="h3">'+esc(ApocryphaPrefs.t("H2 · Subheading"))+'</button><button type="button" data-slash-block="blockquote">'+esc(ApocryphaPrefs.t("Quote"))+'</button><button type="button" data-slash-block="ul">'+esc(ApocryphaPrefs.t("Bulleted list"))+'</button><button type="button" data-slash-block="ol">'+esc(ApocryphaPrefs.t("Numbered list"))+'</button><button type="button" data-slash-block="note">'+esc(ApocryphaPrefs.t("Footnote"))+'</button></div></main>';
 }
 function literalMatches(text,query,matchCase){
  if(!query)return [];
@@ -95,10 +95,10 @@ function mount(container,id){
  const historyPanel=by(root,'[data-history-panel]');
  const exportPanel=by(root,'[data-export-panel]');
  const prefKey='interleaf.writer.preferences.v1';
- let prefs={theme:'paper',font:'serif',size:'20',spacing:'1.8',spell:true,width:'680'};
+ let prefs={theme:'workspace',font:'serif',size:'20',spacing:'1.8',spell:true,width:'680'};
  try{const stored=JSON.parse(localStorage.getItem(prefKey)||'{}');for(const k of Object.keys(prefs))if(stored[k]!==undefined)prefs[k]=stored[k];}catch{}
  function applyPrefs(){
-  root.dataset.theme=['paper','sepia','dark'].includes(prefs.theme)?prefs.theme:'paper';
+  root.dataset.theme=['workspace','paper','sepia','dark'].includes(prefs.theme)?prefs.theme:'workspace';
   root.dataset.font=['serif','sans','mono'].includes(prefs.font)?prefs.font:'serif';
   root.style.setProperty('--iw-size',([16,18,20,22,24,28].includes(Number(prefs.size))?Number(prefs.size):20)+'px');
   root.style.setProperty('--iw-spacing',['1.5','1.8','2'].includes(String(prefs.spacing))?String(prefs.spacing):'1.8');
@@ -110,16 +110,16 @@ function mount(container,id){
  function getText(){return editor.innerText||'';}
  function stats(){
   const text=getText(),n=countWords(text);
-  by(root,'[data-words]').textContent=n.toLocaleString()+' words';
-  by(root,'[data-chars]').textContent=Array.from(text).length.toLocaleString()+' characters';
-  by(root,'[data-read]').textContent=(n?Math.max(1,Math.ceil(n/200)):0)+' min read';
+  by(root,'[data-words]').textContent=n.toLocaleString()+ApocryphaPrefs.t(" words");
+  by(root,'[data-chars]').textContent=Array.from(text).length.toLocaleString()+ApocryphaPrefs.t(" characters");
+  by(root,'[data-read]').textContent=(n?Math.max(1,Math.ceil(n/200)):0)+ApocryphaPrefs.t(" min read");
   updateOutline();updateNotes();
  }
  function capture(){
   const s=window.getSelection();
   if(s&&s.rangeCount&&editor.contains(s.getRangeAt(0).commonAncestorContainer)){
    selected=s.getRangeAt(0).cloneRange();
-   const text=s.toString();by(root,'[data-selection]').textContent=text?countWords(text)+' selected words':'';
+   const text=s.toString();by(root,'[data-selection]').textContent=text?countWords(text)+ApocryphaPrefs.t(" selected words"):'';
   }else by(root,'[data-selection]').textContent='';
  }
  function restore(){
@@ -137,10 +137,10 @@ function mount(container,id){
    const now=Date.now();
    if(!versions.length||now-versions[0].at>=120000)versions=tools.checkpoint(versions,fields,'Autosave',now);
    storeLocalWorkDraft({...draft,fields,versions,marginNotes,updatedAt:now});
-   draft.fields=fields;draft.versions=versions;draft.marginNotes=marginNotes;dirty=false;status.textContent='Saved on this device';status.dataset.error='false';return true;
-  }catch(e){status.textContent='Not saved: '+e.message;status.dataset.error='true';return false;}
+   draft.fields=fields;draft.versions=versions;draft.marginNotes=marginNotes;dirty=false;status.textContent=ApocryphaPrefs.t("Saved on this device");status.dataset.error='false';return true;
+  }catch(e){status.textContent=ApocryphaPrefs.t("Not saved: ")+e.message;status.dataset.error='true';return false;}
  }
- function schedule(){dirty=true;status.dataset.error='false';status.textContent='Saving…';clearTimeout(timer);timer=setTimeout(flush,650);}
+ function schedule(){dirty=true;status.dataset.error='false';status.textContent=ApocryphaPrefs.t("Saving…");clearTimeout(timer);timer=setTimeout(flush,650);}
  function snapshot(){
   const value=editor.innerHTML;if(historyStack[historyPos]===value)return;
   historyStack=historyStack.slice(0,historyPos+1);historyStack.push(value);
@@ -158,14 +158,14 @@ function mount(container,id){
  function updateOutline(){
   const list=by(root,'[data-outline-list]');if(!list)return;
   const headings=[...editor.querySelectorAll('h2,h3')];
-  list.innerHTML=headings.length?headings.map((h,i)=>'<button type="button" class="iw-outline-item '+(h.tagName==='H3'?'sub':'')+'" data-heading="'+i+'">'+esc(h.textContent||'Untitled heading')+'</button>').join(''):'<p>Add headings to navigate your draft.</p>';
+  list.innerHTML=headings.length?headings.map((h,i)=>'<button type="button" class="iw-outline-item '+(h.tagName==='H3'?'sub':'')+'" data-heading="'+i+'">'+esc(h.textContent||'Untitled heading')+'</button>').join(''):'<p>'+esc(ApocryphaPrefs.t("Add headings to navigate your draft."))+'</p>';
  }
  const findPanel=by(root,'[data-find-panel]'),find=by(root,'[data-find]'),replacement=by(root,'[data-replace]'),matchCase=by(root,'[data-case]');
  function matches(){return findRanges(editor,find.value,matchCase.checked);}
  function updateMatches(){
   if(findPanel.hidden)return;
   const list=matches();
-  by(root,'[data-match-count]').textContent=list.length?(findIndex>=0?((findIndex+1)+' / '):'')+list.length+' matches':'0 matches';
+  by(root,'[data-match-count]').textContent=list.length?(findIndex>=0?((findIndex+1)+' / '):'')+list.length+ApocryphaPrefs.t(" matches"):'0 matches';
  }
  function showFind(){findPanel.hidden=false;root.classList.remove('iw-focus');find.focus();find.select();updateMatches();}
  function selectMatch(delta){
@@ -185,22 +185,22 @@ function mount(container,id){
  async function saveLibrary(){
   if(saving)return;
   if(!flush())return;
-  if(!getText().trim()){status.textContent='Write something before saving to the library.';return;}
+  if(!getText().trim()){status.textContent=ApocryphaPrefs.t("Write something before saving to the library.");return;}
   saving=true;const button=by(root,'[data-iw="save"]');button.disabled=true;editor.contentEditable='false';title.disabled=true;author.disabled=true;
   try{
    await publishWork({...draft.fields,title:title.value.trim()||'Untitled draft',author:author.value.trim()||'Anonymous',kind:'Tulisan',marginNotes,versions:tools.checkpoint(versions,draft.fields,'Saved to library',Date.now())},draft.bookId,draft.editWorkId||null,draft.id,false);
    dirty=false;location.hash='writing/'+book.id;
-  }catch(e){status.textContent='Save failed: '+e.message;status.dataset.error='true';}
+  }catch(e){status.textContent=ApocryphaPrefs.t("Save failed: ")+e.message;status.dataset.error='true';}
   finally{saving=false;button.disabled=false;editor.contentEditable='true';title.disabled=false;author.disabled=false;}
  }
  function updateNotes(){
   const notes=[...editor.querySelectorAll('sup[data-il-note]')];
   notes.forEach((n,i)=>{if(n.textContent!==String(i+1))n.textContent=String(i+1);n.contentEditable='false';n.title=n.getAttribute('data-il-note');});
   by(root,'[data-notes]').hidden=!notes.length;
-  by(root,'[data-notes-list]').innerHTML=notes.map((n,i)=>'<div class="iw-note-row"><span>'+String(i+1)+'.</span><p>'+esc(n.getAttribute('data-il-note'))+'</p><button type="button" data-note-edit="'+i+'">Edit</button><button type="button" data-note-delete="'+i+'">Remove</button></div>').join('');
+  by(root,'[data-notes-list]').innerHTML=notes.map((n,i)=>'<div class="iw-note-row"><span>'+String(i+1)+'.</span><p>'+esc(n.getAttribute('data-il-note'))+'</p><button type="button" data-note-edit="'+i+'">'+esc(ApocryphaPrefs.t("Edit"))+'</button><button type="button" data-note-delete="'+i+'">'+esc(ApocryphaPrefs.t("Remove"))+'</button></div>').join('');
  }
  function addNote(){
-  const value=prompt('Footnote text / citation');if(!value||!value.trim())return;
+  const value=prompt(ApocryphaPrefs.t("Footnote text / citation"));if(!value||!value.trim())return;
   restore();const sel=window.getSelection();
   if(!sel?.rangeCount||!editor.contains(sel.getRangeAt(0).commonAncestorContainer))return;
   const r=sel.getRangeAt(0);r.collapse(false);
@@ -209,27 +209,27 @@ function mount(container,id){
  }
  function editNote(i,remove){
   const n=editor.querySelectorAll('sup[data-il-note]')[i];if(!n)return;
-  if(remove){if(!confirm('Remove this footnote?'))return;n.remove();}
-  else{const v=prompt('Edit footnote',n.getAttribute('data-il-note'));if(v===null||!v.trim())return;n.setAttribute('data-il-note',v.trim().slice(0,4000));}
+  if(remove){if(!confirm(ApocryphaPrefs.t("Remove this footnote?")))return;n.remove();}
+  else{const v=prompt(ApocryphaPrefs.t("Edit footnote"),n.getAttribute('data-il-note'));if(v===null||!v.trim())return;n.setAttribute('data-il-note',v.trim().slice(0,4000));}
   changed();
  }
  function renderHistory(){
-  by(root,'[data-history-list]').innerHTML=versions.length?versions.map((v,i)=>'<div class="iw-version-row"><div><strong>'+esc(v.label)+'</strong><small>'+esc(new Date(v.at).toLocaleString())+' · '+esc(v.fields.title||'Untitled')+'</small></div><button type="button" data-version-preview="'+i+'">Preview</button><button type="button" data-version-restore="'+i+'">Restore</button></div>').join(''):'<p>No checkpoints yet. Save a version to begin.</p>';
+  by(root,'[data-history-list]').innerHTML=versions.length?versions.map((v,i)=>'<div class="iw-version-row"><div><strong>'+esc(v.label)+'</strong><small>'+esc(new Date(v.at).toLocaleString())+' · '+esc(v.fields.title||'Untitled')+'</small></div><button type="button" data-version-preview="'+i+'">'+esc(ApocryphaPrefs.t("Preview"))+'</button><button type="button" data-version-restore="'+i+'">'+esc(ApocryphaPrefs.t("Restore"))+'</button></div>').join(''):'<p>'+esc(ApocryphaPrefs.t("No checkpoints yet. Save a version to begin."))+'</p>';
  }
  function makeCheckpoint(label){
   if(!flush())return false;
   const next=tools.checkpoint(versions,draft.fields,label,Date.now());
   try{storeLocalWorkDraft({...draft,versions:next,updatedAt:Date.now()});versions=next;draft.versions=next;renderHistory();return true;}
-  catch(e){status.textContent='Version not saved: '+e.message;status.dataset.error='true';return false;}
+  catch(e){status.textContent=ApocryphaPrefs.t("Version not saved: ")+e.message;status.dataset.error='true';return false;}
  }
  function restoreVersion(i){
-  const v=versions[i];if(!v||!confirm('Restore this version? Your current draft will be backed up first.'))return;
+  const v=versions[i];if(!v||!confirm(ApocryphaPrefs.t("Restore this version? Your current draft will be backed up first.")))return;
   if(!makeCheckpoint('Before restore'))return;
   title.value=v.fields.title||'';author.value=v.fields.author||'';editor.innerHTML=sanitizeRichHTML(v.fields.text||'');draft.fields={...v.fields};selected=null;changed();flush();renderHistory();
  }
  function exportCurrent(format){
   try{tools.exportDraft(format,{title:title.value,author:author.value,text:htmlOf(editor)});}
-  catch(e){status.textContent='Export failed: '+e.message;status.dataset.error='true';}
+  catch(e){status.textContent=ApocryphaPrefs.t("Export failed: ")+e.message;status.dataset.error='true';}
  }
  function exportText(){
   const a=document.createElement('a'),url=URL.createObjectURL(new Blob([title.value+'\n\n'+getText()],{type:'text/plain;charset=utf-8'}));a.href=url;a.download=(title.value.trim()||'draft').replace(/[\\/:*?"<>|]/g,'_')+'.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
@@ -241,10 +241,10 @@ function mount(container,id){
   const drafts=localWorkDrafts().map(d=>({id:d.id,bookId:d.bookId,title:d.id===id?title.value:d.fields.title,draft:true,date:d.updatedAt,kind:d.fields.kind}));
   const saved=db.works.map(x=>({id:x.id,bookId:x.bid,title:x.title,draft:false,date:x.updatedAt||x.createdAt,kind:x.kind}));
   const list=[...drafts,...saved].filter(x=>(docFilter==='all'||(docFilter==='draft'&&x.draft)||(docFilter==='saved'&&!x.draft))&&[x.title,db.books.find(b=>b.id===x.bookId)?.title].join(' ').toLowerCase().includes(q)).sort((a,b)=>(new Date(b.date||0).getTime()||0)-(new Date(a.date||0).getTime()||0));
-  by(root,'[data-library-list]').innerHTML=list.length?list.map(x=>'<button type="button" class="iw-doc-link'+(x.draft&&x.id===id?' current':'')+'" data-doc-id="'+esc(x.id)+'" data-doc-kind="'+(x.draft?'draft':'saved')+'"><span class="iw-doc-dot '+(x.draft?'':'saved')+'"></span><div><strong>'+esc(x.title||'Untitled draft')+'</strong><small>'+esc(db.books.find(b=>b.id===x.bookId)?.title||'Writing')+' · '+(x.draft?'Draft':'Saved locally')+'</small></div></button>').join(''):'<p class="iw-library-empty">No matching manuscripts.</p>';
+  by(root,'[data-library-list]').innerHTML=list.length?list.map(x=>'<button type="button" class="iw-doc-link'+(x.draft&&x.id===id?' current':'')+'" data-doc-id="'+esc(x.id)+'" data-doc-kind="'+(x.draft?'draft':'saved')+'"><span class="iw-doc-dot '+(x.draft?'':'saved')+'"></span><div><strong>'+esc(x.title||'Untitled draft')+'</strong><small>'+esc(db.books.find(b=>b.id===x.bookId)?.title||'Writing')+' · '+(x.draft?'Draft':'Saved locally')+'</small></div></button>').join(''):'<p class="iw-library-empty">'+esc(ApocryphaPrefs.t("No matching manuscripts."))+'</p>';
  }
  function renderMargin(){
-  by(root,'[data-margin-list]').innerHTML=marginNotes.length?marginNotes.map((n,i)=>'<div class="iw-margin-card"><p>'+esc(n.text)+'</p><div><small>'+esc(new Date(n.at).toLocaleString())+'</small><button data-margin-remove="'+i+'" type="button">Remove</button></div></div>').join(''):'<p>No margin notes yet.</p>';
+  by(root,'[data-margin-list]').innerHTML=marginNotes.length?marginNotes.map((n,i)=>'<div class="iw-margin-card"><p>'+esc(n.text)+'</p><div><small>'+esc(new Date(n.at).toLocaleString())+'</small><button data-margin-remove="'+i+'" type="button">'+esc(ApocryphaPrefs.t("Remove"))+'</button></div></div>').join(''):'<p>'+esc(ApocryphaPrefs.t("No margin notes yet."))+'</p>';
  }
  function drawerTab(tab){
   drawer.hidden=false;historyPanel.hidden=tab!=='history';marginPanel.hidden=tab!=='margin';
@@ -259,7 +259,7 @@ function mount(container,id){
  }
  function showBook(btn){
   if(!flush())return;
-  if(!window.InterleafBookReader){status.textContent='Book reader is unavailable.';return;}
+  if(!window.InterleafBookReader){status.textContent=ApocryphaPrefs.t("Book reader is unavailable.");return;}
   window.InterleafBookReader.open(book,[{id,title:title.value||'Untitled draft',author:author.value||'Anonymous',kind:'Tulisan',html:tools.withNotes(htmlOf(editor))}],btn);
  }
  function checkSlash(){
@@ -312,7 +312,7 @@ function mount(container,id){
    case 'replace-all':replaceMatches(true);break;
    case 'settings':{const panel=by(root,'[data-settings]');panel.hidden=!panel.hidden;break;}
    case 'outline':{const panel=by(root,'[data-outline]');panel.hidden=!panel.hidden;root.classList.remove('iw-sidebar-closed');updateOutline();break;}
-   case 'focus':root.classList.toggle('iw-focus');btn.textContent=root.classList.contains('iw-focus')?'Exit focus':'Focus';break;
+   case 'focus':root.classList.toggle('iw-focus');btn.textContent=root.classList.contains('iw-focus')?ApocryphaPrefs.t("Exit focus"):ApocryphaPrefs.t("Focus");break;
    case 'export':exportCurrent('txt');break;
    case 'footnote':addNote();break;
    case 'history':drawerTab('history');break;
@@ -325,7 +325,7 @@ function mount(container,id){
   if(mod&&(key==='f'||key==='h')){e.preventDefault();showFind();if(key==='h')replacement.focus();return;}
   if(mod&&key==='s'){e.preventDefault();makeCheckpoint('Manual save');return;}
   if(mod&&editor.contains(e.target)&&(key==='z'||key==='y')){e.preventDefault();undo(key==='y'||e.shiftKey?1:-1);return;}
-  if(e.key==='Escape'){if(!slash.hidden){slash.hidden=true;return;}if(!by(root,'[data-read-view]').hidden){by(root,'[data-read-view]').hidden=true;return;}if(!findPanel.hidden){findPanel.hidden=true;restore();}else if(root.classList.contains('iw-focus')){root.classList.remove('iw-focus');by(root,'[data-iw="focus"]').textContent='Focus';}}
+  if(e.key==='Escape'){if(!slash.hidden){slash.hidden=true;return;}if(!by(root,'[data-read-view]').hidden){by(root,'[data-read-view]').hidden=true;return;}if(!findPanel.hidden){findPanel.hidden=true;restore();}else if(root.classList.contains('iw-focus')){root.classList.remove('iw-focus');by(root,'[data-iw="focus"]').textContent=ApocryphaPrefs.t("Focus");}}
   if(e.target===find&&e.key==='Enter'){e.preventDefault();selectMatch(e.shiftKey?-1:1);}
  }
  function onPageHide(){flush();}
