@@ -523,6 +523,7 @@ input,textarea,select{display:block;width:100%;margin-top:4px;padding:8px 10px;f
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="./workspace.css">
 <link rel="stylesheet" href="./writer.css">
+<link rel="stylesheet" href="./palette.css">
 </head>
 <body>
 <div id="app"><div class="stage"><div class="folder"><div class="top"><h1>Interleaf<small>sedang membuka arsip...</small></h1></div><p class="empty">Membuka ruang menulis lokal.</p></div></div></div>
@@ -530,6 +531,7 @@ input,textarea,select{display:block;width:100%;margin-top:4px;padding:8px 10px;f
 <script src="./local-store.js"></script>
 <script src="./book-reader.js"></script>
 <script src="./echoes.js"></script>
+<script src="./writer-tools.js"></script>
 <script src="./writer.js"></script>
 <script>
 const $=s=>document.querySelector(s);
@@ -550,7 +552,7 @@ function publicUrl(path){
 }
 function mapFolder(x){return {id:x.id,name:x.name,note:x.note||'',created_by:x.created_by};}
 function mapBook(x){return {id:x.id,fid:x.folder_id,title:x.title,owner:x.owner_name||'Interleaf',cover_artist:x.cover_artist||'',year:x.year||'',img:publicUrl(x.cover_path),cover_path:x.cover_path,created_by:x.created_by,createdAt:x.created_at,updatedAt:x.updated_at};}
-function mapWork(x){return {id:x.id,bid:x.book_id,title:x.title,author:x.author_name||'',kind:x.kind,text:x.text_content||'',img:publicUrl(x.image_path),image_path:x.image_path,music_url:x.music_url||'',music_title:x.music_title||'',music_artist:x.music_artist||'',created_by:x.created_by,createdAt:x.created_at,updatedAt:x.updated_at};}
+function mapWork(x){return {id:x.id,bid:x.book_id,title:x.title,author:x.author_name||'',kind:x.kind,text:x.text_content||'',img:publicUrl(x.image_path),image_path:x.image_path,music_url:x.music_url||'',music_title:x.music_title||'',music_artist:x.music_artist||'',created_by:x.created_by,createdAt:x.created_at,updatedAt:x.updated_at,versions:Array.isArray(x.versions)?x.versions:[]};}
 
 function mapContributor(x){return {id:x.id,name:x.name,role:x.creative_role,img:publicUrl(x.photo_path),photo_path:x.photo_path,telegram_url:x.telegram_url||'',created_by:x.created_by};}
 function normalizeTelegramUrl(value){
@@ -681,7 +683,7 @@ async function publishWork(values,bookId,workId,draftId,renderAfter=true){
     const data={
       title:values.title.trim(),author_name:values.author.trim(),kind:values.kind,
       text_content:values.kind==='Tulisan'?sanitizeRichHTML(values.text||''):'',
-      image_path:values.kind==='Tulisan'?null:(newPath||(existing&&existing.image_path)||null),...music
+      image_path:values.kind==='Tulisan'?null:(newPath||(existing&&existing.image_path)||null),...music,...(Array.isArray(values.versions)?{versions:values.versions}:{})
     };
     const result=existing
       ?await localStore.from('works').update(data).eq('id',existing.id)
@@ -703,7 +705,7 @@ async function openWorkComposer(bookId,workId=null,draft=null){
   if(work&&work.bid!==bookId)throw new Error('Lokasi karya tidak sesuai.');
   if((draft?.fields.kind||work?.kind||'Tulisan')!=='Gambar'){
     const existingDraft=draft||(workId?localWorkDrafts().find(d=>d.editWorkId===workId):null);
-    const next=existingDraft||{id:makeWorkDraftId(),bookId,editWorkId:workId||null,updatedAt:Date.now(),fields:{title:work?.title||'Untitled draft',author:work?.author||'',kind:'Tulisan',text:work?.text||'',music_url:work?.music_url||''}};
+    const next=existingDraft||{id:makeWorkDraftId(),bookId,editWorkId:workId||null,updatedAt:Date.now(),versions:work?.versions||[],fields:{title:work?.title||'Untitled draft',author:work?.author||'',kind:'Tulisan',text:work?.text||'',music_url:work?.music_url||''}};
     if(!existingDraft)storeLocalWorkDraft(next);
     location.hash='editor/'+next.id;
     return;
@@ -1155,7 +1157,7 @@ function render(){
     const w=db.works.find(x=>x.id===id);
     let actions='';
     if(canManage(w))actions='<a data-act="editw">edit karya</a> · <a data-act="delw">hapus karya</a>';
-    const workContent=(w.img?'<img src="'+esc(w.img)+'" alt="'+esc(w.title)+'">':'')+(w.text?sanitizeRichHTML(w.text):'');
+    const workContent=(w.img?'<img src="'+esc(w.img)+'" alt="'+esc(w.title)+'">':'')+(w.text?InterleafWriterTools.withNotes(w.text):'');
     const soundtrack=workSoundtrack(w);
     const readerSoundtrack=workSoundtrack(w,true);
     const reader=w.kind==='Tulisan'?'<div class="reading-launch"><button type="button" class="btn" data-reading-action="open">Reading Mode ↗</button></div><section class="reader-overlay" data-reader-overlay data-theme="paper" aria-label="Reading Mode"><div class="reader-toolbar"><span class="reader-kicker">INTERLEAF · READING MODE</span><div class="reader-actions"><button type="button" class="reader-control" data-reading-action="smaller" aria-label="Perkecil huruf">A−</button><button type="button" class="reader-control" data-reading-action="larger" aria-label="Perbesar huruf">A+</button><button type="button" class="reader-control" data-reading-action="width">Lebar teks</button><button type="button" class="reader-control" data-reading-action="theme">Tema: Kertas</button><button type="button" class="reader-control" data-reading-action="close">Tutup ✕</button><span class="reader-progress-label" data-reading-progress-label>0%</span></div><div class="reader-progress-track" role="progressbar" aria-label="Progres membaca" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="reader-progress-fill" data-reading-progress></div></div></div><article class="reader-content read" data-reader-content>'+readerSoundtrack+workContent+echoMarkup(w.id)+'</article></section>':'';
@@ -1281,7 +1283,7 @@ async function removeCarouselImage(path){
 
 function sanitizeRichHTML(value){
   const raw=String(value??'');
-  if(!/<\/?(?:p|div|br|strong|b|em|i|u|s|strike|span|ul|ol|li|blockquote|h[23])\b/i.test(raw)){
+  if(!/<\/?(?:p|div|br|strong|b|em|i|u|s|strike|span|sup|ul|ol|li|blockquote|h[23])\b/i.test(raw)){
     return esc(raw).replace(/\r\n?|\n/g,'<br>');
   }
   const parsed=new DOMParser().parseFromString(raw,'text/html');
@@ -1292,6 +1294,10 @@ function sanitizeRichHTML(value){
     const tag=node.tagName.toLowerCase();
     if(['script','style','iframe','object','svg','math'].includes(tag))return '';
     const children=Array.from(node.childNodes).map(clean).join('');
+    if(tag==='sup'){
+      const note=node.getAttribute('data-il-note');
+      return note!==null?'<sup data-il-note="'+esc(note.slice(0,4000))+'" contenteditable="false">'+esc(node.textContent||'1')+'</sup>':'<sup>'+children+'</sup>';
+    }
     if(tag==='span'){
       let inner=children;
       const style=node.style;
@@ -1824,7 +1830,7 @@ document.addEventListener('click',async e=>{
     const bookId=location.hash.slice(1).split('/')[1];
     const book=db.books.find(b=>b.id===bookId);
     if(book&&window.InterleafBookReader){
-      const works=db.works.filter(w=>w.bid===bookId).map(w=>({...w,html:sanitizeRichHTML(w.text)}));
+      const works=db.works.filter(w=>w.bid===bookId).map(w=>({...w,html:InterleafWriterTools.withNotes(w.text)}));
       window.InterleafBookReader.open(book,works,bookButton);
     }
     return;
