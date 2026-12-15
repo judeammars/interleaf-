@@ -63,5 +63,13 @@ async function rpc(name,p){
  throw Error('Unsupported local action.');
  }catch(e){return fail(e);}
 }
-window.InterleafLocal=Object.freeze({from:t=>new Query(t),storage,rpc});
+const layoutKey=k=>typeof k==='string'&&/^(project|universe):[A-Za-z0-9_-]+:(network|family)$/.test(k);
+const nodeKey=k=>typeof k==='string'&&/^[A-Za-z0-9_-]{1,160}$/.test(k);
+const validPoint=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.x>=100&&p.x<=1100&&p.y>=35&&p.y<=100000;
+const graphLayouts={
+ read(k){if(!layoutKey(k))return {};const s=read(),layout=s.graph_layouts?.[k];return Object.fromEntries(Object.entries(layout||{}).filter(([id,p])=>nodeKey(id)&&validPoint(p)).map(([id,p])=>[id,{x:p.x,y:p.y}]));},
+ save(k,id,p){if(!layoutKey(k)||!nodeKey(id)||!validPoint(p))throw Error('Invalid map position.');const s=read();s.graph_layouts={...(s.graph_layouts||{})};s.graph_layouts[k]={...graphLayouts.read(k),[id]:{x:p.x,y:p.y}};write(s);},
+ reset(k){if(!layoutKey(k))throw Error('Invalid map layout.');const s=read();if(s.graph_layouts){delete s.graph_layouts[k];write(s);}}
+};
+window.InterleafLocal=Object.freeze({from:t=>new Query(t),storage,rpc,graphLayouts});
 })();

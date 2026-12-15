@@ -25,14 +25,89 @@ function references(ref,pid){
 function row(e,extra=''){return '<div class="st-row"><div>'+go('lore/'+e.id,e.title)+ '<small>'+esc(e.kind==='event'?(e.date||'Undated'):e.kind==='scene'?(e.stage||'Idea'):e.category||e.kind)+' · '+esc(e.canon||'Undecided')+'</small></div>'+extra+'</div>';}
 function group(title,body){return '<section class="st-panel"><h2>'+esc(title)+'</h2>'+body+'</section>';}
 function chooseProject(route){return head('STORY DEVELOPMENT','Choose a project','Tools are organized by project. Linked references can span projects in the same universe.')+'<div class="st-tools">'+db.folders.map(p=>'<button type="button" data-go="'+route+'/'+esc(p.id)+'"><strong>'+esc(p.name)+'</strong></button>').join('')+'</div>'+(db.folders.length?'':go('projects','Create a project first'));}
+
+const graphKey=(pid,family)=>{const u=project(pid)?.universeId;return (u?'universe:'+u:'project:'+pid)+':'+(family?'family':'network');};
+function initialPositions(nodes,rels,family){
+ const positions=new Map(),cols=4;
+ if(family){
+  const levels=new Map(nodes.map(n=>[n.id,0]));
+  for(let j=0;j<nodes.length;j++){let change=false;for(const e of rels.filter(r=>r.category==='Parent of')){const k=Math.min(nodes.length-1,levels.get(e.from)+1);if(k>levels.get(e.to)){levels.set(e.to,k);change=true;}}if(!change)break;}
+  const groups=new Map();for(const c of nodes){const l=levels.get(c.id);if(!groups.has(l))groups.set(l,[]);groups.get(l).push(c);}
+  let y=85;for(const [,g] of [...groups.entries()].sort((a,b)=>a[0]-b[0])){g.forEach((n,i)=>positions.set(n.id,{x:150+(i%cols)*280,y:y+Math.floor(i/cols)*130}));y+=Math.ceil(g.length/cols)*150;}
+ }else nodes.forEach((n,i)=>positions.set(n.id,{x:150+(i%cols)*280,y:85+Math.floor(i/cols)*150}));
+ return positions;
+}
+function edgeGeometry(a,b){
+ const dx=b.x-a.x,dy=b.y-a.y;
+ if(!dx&&!dy)return {x1:a.x,y1:a.y,x2:b.x,y2:b.y,lx:a.x,ly:a.y-34};
+ const scale=Math.min(93/Math.max(Math.abs(dx),0.001),24/Math.max(Math.abs(dy),0.001),.43);
+ return {x1:a.x+dx*scale,y1:a.y+dy*scale,x2:b.x-dx*scale,y2:b.y-dy*scale,lx:(a.x+b.x)/2,ly:(a.y+b.y)/2-9};
+}
 function graph(pid,family){
  const ids=scope(pid),nodes=db.characters.filter(c=>ids.has(c.project_id)),rels=items().filter(e=>e.kind==='relation'&&ids.has(e.project_id)&&nodes.some(c=>c.id===e.from)&&nodes.some(c=>c.id===e.to)&&(!family||['Parent of','Sibling of','Partner of'].includes(e.category)));
  if(!nodes.length)return empty('Add characters to this project or universe first.');
- const width=760,cols=3,positions=new Map();
- if(family){const levels=new Map(nodes.map(n=>[n.id,0]));for(let j=0;j<nodes.length;j++){let change=false;for(const e of rels.filter(r=>r.category==='Parent of')){const k=Math.min(nodes.length-1,levels.get(e.from)+1);if(k>levels.get(e.to)){levels.set(e.to,k);change=true;}}if(!change)break;}const groups=new Map();for(const c of nodes){const l=levels.get(c.id);if(!groups.has(l))groups.set(l,[]);groups.get(l).push(c);}let y=45;for(const g of [...groups.entries()].sort((a,b)=>a[0]-b[0]).map(x=>x[1])){g.forEach((n,i)=>positions.set(n.id,{x:130+(i%cols)*250,y:y+Math.floor(i/cols)*115}));y+=Math.ceil(g.length/cols)*115;}}
- else nodes.forEach((n,i)=>positions.set(n.id,{x:130+(i%cols)*250,y:50+Math.floor(i/cols)*115}));
- const height=Math.max(140,...[...positions.values()].map(p=>p.y+60));
- return '<div class="st-graph"><svg role="img" aria-label="'+(family?'Family tree':'Relationship map')+'" viewBox="0 0 '+width+' '+height+'" xmlns="http://www.w3.org/2000/svg"><defs><marker id="st-arrow" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="#637179"/></marker></defs>'+rels.map(e=>{const a=positions.get(e.from),b=positions.get(e.to),dx=b.x-a.x,dy=b.y-a.y,dist=Math.hypot(dx,dy)||1;return '<line x1="'+(a.x+dx/dist*24)+'" y1="'+(a.y+dy/dist*24)+'" x2="'+(b.x-dx/dist*24)+'" y2="'+(b.y-dy/dist*24)+'" stroke="#8EA39D" stroke-width="2" '+(e.category==='Parent of'?'marker-end="url(#st-arrow)"':'')+'/><text x="'+((a.x+b.x)/2)+'" y="'+((a.y+b.y)/2-7)+'" text-anchor="middle" font-size="10" fill="#363E4F">'+esc(e.category)+'</text>';}).join('')+nodes.map(c=>{const p=positions.get(c.id);return '<g role="button" tabindex="0" data-go="character/'+esc(c.id)+'" aria-label="'+esc(c.name)+'"><rect x="'+(p.x-91)+'" y="'+(p.y-22)+'" width="182" height="44" rx="8" fill="#D9DFE3" stroke="#B0C0CC"/><text x="'+p.x+'" y="'+(p.y+4)+'" text-anchor="middle" fill="#363E4F" font-size="12">'+esc(Array.from(c.name).slice(0,24).join(''))+'</text></g>';}).join('')+'</svg></div>';
+ const key=graphKey(pid,family),saved=localStore.graphLayouts.read(key),positions=initialPositions(nodes,rels,family);
+ for(const c of nodes)if(Object.hasOwn(saved,c.id))positions.set(c.id,saved[c.id]);
+ const width=1200,height=Math.max(600,...[...positions.values()].map(p=>p.y+110)),marker=family?'st-arrow-family':'st-arrow-network';
+ const edges=rels.map(e=>{const g=edgeGeometry(positions.get(e.from),positions.get(e.to));return '<g data-st-edge data-from="'+esc(e.from)+'" data-to="'+esc(e.to)+'"><line x1="'+g.x1+'" y1="'+g.y1+'" x2="'+g.x2+'" y2="'+g.y2+'" stroke="#8EA39D" stroke-width="2" '+(e.category==='Parent of'?'marker-end="url(#'+marker+')"':'')+'/><text x="'+g.lx+'" y="'+g.ly+'" text-anchor="middle" class="st-edge-label">'+esc(e.category)+'</text></g>';}).join('');
+ return '<div class="st-map" data-st-map="'+esc(key)+'"><div class="st-map-toolbar"><span>Drag nodes to arrange · Click to open profile · Arrow keys to move</span><button type="button" class="il-secondary" data-st-reset>Reset layout</button><small role="status" data-st-status>'+(Object.keys(saved).length?'Layout saved on this device':'Automatic layout')+'</small></div><div class="st-graph"><svg role="group" aria-label="'+(family?'Family tree':'Relationship map')+'" viewBox="0 0 '+width+' '+height+'" xmlns="http://www.w3.org/2000/svg"><defs><marker id="'+marker+'" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="#637179"/></marker></defs>'+edges+nodes.map(c=>{const p=positions.get(c.id);return '<g role="button" tabindex="0" data-st-node="'+esc(c.id)+'" data-x="'+p.x+'" data-y="'+p.y+'" transform="translate('+p.x+' '+p.y+')" aria-label="'+esc(c.name)+'; drag or use arrow keys to move, Enter to open profile"><rect x="-91" y="-22" width="182" height="44" rx="8" fill="#D9DFE3" stroke="#B0C0CC"/><text x="0" y="4" text-anchor="middle" fill="#363E4F" font-size="12">'+esc(Array.from(c.name).slice(0,24).join(''))+'</text><title>'+esc(c.name)+'</title></g>';}).join('')+'</svg></div></div>';
+}
+const nodePosition=n=>({x:Number(n.dataset.x),y:Number(n.dataset.y)});
+function moveGraphNode(node,x,y){
+ const svg=node.ownerSVGElement,view=svg.viewBox.baseVal;
+ const p={x:Math.round(Math.max(100,Math.min(1100,x))),y:Math.round(Math.max(35,Math.min(100000,view.height-35,y)))};
+ node.dataset.x=p.x;node.dataset.y=p.y;node.setAttribute('transform','translate('+p.x+' '+p.y+')');
+ const positions=new Map([...svg.querySelectorAll('[data-st-node]')].map(n=>[n.dataset.stNode,nodePosition(n)]));
+ for(const e of svg.querySelectorAll('[data-st-edge]')){
+  if(e.dataset.from!==node.dataset.stNode&&e.dataset.to!==node.dataset.stNode)continue;
+  const g=edgeGeometry(positions.get(e.dataset.from),positions.get(e.dataset.to)),line=e.querySelector('line'),label=e.querySelector('text');
+  for(const k of ['x1','y1','x2','y2'])line.setAttribute(k,g[k]);label.setAttribute('x',g.lx);label.setAttribute('y',g.ly);
+ }
+ return p;
+}
+function saveGraphNode(node,previous){
+ const map=node.closest('[data-st-map]'),status=map.querySelector('[data-st-status]');
+ try{localStore.graphLayouts.save(map.dataset.stMap,node.dataset.stNode,nodePosition(node));status.textContent='Layout saved on this device';}
+ catch(e){moveGraphNode(node,previous.x,previous.y);status.textContent='Layout not saved: '+e.message;}
+}
+function graphPoint(svg,e){const matrix=svg.getScreenCTM();if(!matrix)return null;const point=svg.createSVGPoint();point.x=e.clientX;point.y=e.clientY;return point.matrixTransform(matrix.inverse());}
+function installGraphEvents(){
+ let drag=null;
+ document.addEventListener('pointerdown',e=>{
+  const node=e.target.closest('[data-st-node]');if(!node||drag||e.button!==0)return;
+  const p=graphPoint(node.ownerSVGElement,e);if(!p)return;
+  drag={node,id:e.pointerId,origin:nodePosition(node),start:p,clientX:e.clientX,clientY:e.clientY,moved:false};
+  node.focus({preventScroll:true});node.setPointerCapture(e.pointerId);e.preventDefault();
+ });
+ document.addEventListener('pointermove',e=>{
+  if(!drag||drag.id!==e.pointerId)return;
+  if(!drag.node.isConnected){drag=null;return;}
+  if(!drag.moved&&Math.hypot(e.clientX-drag.clientX,e.clientY-drag.clientY)<4)return;
+  const p=graphPoint(drag.node.ownerSVGElement,e);if(!p)return;
+  drag.moved=true;drag.node.classList.add('st-dragging');moveGraphNode(drag.node,drag.origin.x+p.x-drag.start.x,drag.origin.y+p.y-drag.start.y);
+ });
+ function finish(e,cancel){
+  if(!drag||drag.id!==e.pointerId)return;const d=drag;drag=null;
+  d.node.classList.remove('st-dragging');if(!d.node.isConnected)return;
+  if(cancel){if(d.moved)moveGraphNode(d.node,d.origin.x,d.origin.y);}
+  else if(d.moved)saveGraphNode(d.node,d.origin);
+  else location.hash='character/'+d.node.dataset.stNode;
+ }
+ document.addEventListener('pointerup',e=>finish(e,false));
+ document.addEventListener('pointercancel',e=>finish(e,true));
+ document.addEventListener('lostpointercapture',e=>finish(e,true));
+ document.addEventListener('keydown',e=>{
+  const n=e.target.closest?.('[data-st-node]');if(!n)return;
+  if(e.key==='Enter'||e.key===' '){e.preventDefault();location.hash='character/'+n.dataset.stNode;return;}
+  const delta={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(!delta)return;
+  e.preventDefault();const p=nodePosition(n),step=e.shiftKey?40:10;moveGraphNode(n,p.x+delta[0]*step,p.y+delta[1]*step);saveGraphNode(n,p);
+ });
+ document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-st-reset]');if(!b)return;
+  const map=b.closest('[data-st-map]');if(!confirm('Reset the positions in this map? Relationships will not be changed.'))return;
+  try{localStore.graphLayouts.reset(map.dataset.stMap);window.dispatchEvent(new Event('hashchange'));}
+  catch(err){map.querySelector('[data-st-status]').textContent='Reset failed: '+err.message;}
+ });
 }
 function render(route,id){
  if(route==='workspace')return {title:'Workspace',action:'',body:head('LOCAL WORKSPACE','Backup & sharing','Your data stays in this browser unless you explicitly export or share it.')+group('Full workspace backup','<p>Includes projects, universes, characters, images, lore, scenes, relationships, manuscripts, drafts and version history.</p>'+btn('story-backup','Download backup','',true)+' '+btn('story-restore','Restore backup')+'<p class="ap-muted">Restore replaces the current local workspace. Keep a separate copy of your backup.</p>')+group('Share a text snapshot','<p>Create a read-only link containing only a selected text entry or manuscript. Anyone with the link can read its contents; links are not revocable and do not update automatically. No portrait or private notes are included.</p>'+btn('story-share','Create snapshot link'))+group('Cloud workspace','<p>Not connected. Authentication, server storage, live sync and public publishing require a dedicated backend.</p>')};
@@ -49,7 +124,7 @@ function render(route,id){
  if(route==='wiki'){title='Worldbuilding wiki';action=btn('story-new-lore','+ New entry',id,true);body=head('STORY BIBLE',title,'Lore, glossary, canon rules and linked references.')+types.map(t=>section(t,list.filter(e=>e.kind==='lore'&&e.category===t).map(e=>row(e)).join('')||empty('No entries yet.'))).join('');}
  if(route==='timeline'){title='Canon timeline';action=btn('story-new-event','+ Add event',id,true);body=head('CHRONOLOGY',title,'Use a numeric order for fictional calendars, eras or dates. Events sort by that order.')+'<div class="st-timeline">'+list.filter(e=>e.kind==='event').sort((a,b)=>(Number(a.order)||0)-(Number(b.order)||0)).map(e=>'<div class="st-event"><small>'+esc(e.date||'Undated')+' · Order '+esc(e.order)+'</small>'+row(e)+'<p>'+esc(e.text||'')+'</p></div>').join('')+'</div>'+(list.some(e=>e.kind==='event')?'':empty('No events yet.'));}
  if(route==='plot'){title='Plot board';action=btn('story-new-scene','+ Add scene',id,true);body=head('STORY DEVELOPMENT',title,'Plan scenes, then move them through the writing workflow.')+'<div class="st-board">'+stages.map((s,i)=>'<section class="st-column" data-stage="'+i+'"><h2>'+esc(s)+' <small>'+list.filter(e=>e.kind==='scene'&&e.stage===s).length+'</small></h2>'+list.filter(e=>e.kind==='scene'&&e.stage===s).map(e=>'<article class="st-scene" draggable="true" data-scene="'+esc(e.id)+'">'+go('lore/'+e.id,e.title)+'<p>'+esc(e.text||'')+'</p>'+tag(e.canon||'Undecided')+'<div>'+btn('story-stage-prev','←',e.id)+btn('story-stage-next','→',e.id)+'</div></article>').join('')+'</section>').join('')+'</div>';}
- if(route==='relationships'){title='Relationship map';action=btn('story-new-relation','+ Add relationship',id,true);const rels=items().filter(e=>e.kind==='relation'&&scope(id).has(e.project_id));body=head('CHARACTER NETWORK',title,'Characters in this universe can be linked across projects. Select a node to open its profile.')+section('Network',graph(id,false))+section('Family tree',graph(id,true))+section('Relationships',rels.map(e=>'<div class="st-row"><div>'+refLink('character:'+e.from)+' '+tag(e.category)+' '+refLink('character:'+e.to)+'<small>'+esc(e.canon||'Undecided')+'</small></div>'+go('lore/'+e.id,'Details')+'</div>').join('')||empty('No relationships recorded.'));}
+ if(route==='relationships'){title='Relationship map';action=btn('story-new-relation','+ Add relationship',id,true);const rels=items().filter(e=>e.kind==='relation'&&scope(id).has(e.project_id));body=head('CHARACTER NETWORK',title,'Characters in this universe can be linked across projects. Drag nodes to arrange the map. Click a node to open its profile.')+section('Network',graph(id,false))+section('Family tree',graph(id,true))+section('Relationships',rels.map(e=>'<div class="st-row"><div>'+refLink('character:'+e.from)+' '+tag(e.category)+' '+refLink('character:'+e.to)+'<small>'+esc(e.canon||'Undecided')+'</small></div>'+go('lore/'+e.id,'Details')+'</div>').join('')||empty('No relationships recorded.'));}
  if(route==='canon'){title='Canon management';action=btn('story-new-issue','+ Log continuity issue',id,true);const issues=list.filter(e=>e.kind==='issue');body=head('CONTINUITY',title,'Track canon status and inconsistencies. Alternate universes stay independent.')+section('Continuity issues',issues.map(e=>row(e,btn('story-toggle-issue',e.resolved?'Reopen':'Resolve',e.id))).join('')||empty('No continuity issues recorded.'))+section('Canon rules',list.filter(e=>e.kind==='lore'&&e.category==='Canon rule').map(e=>row(e)).join('')||empty('Add canon rules in the wiki.'),go('wiki/'+id,'Open wiki'))+section('Continuity register',canons.map(c=>group(c,list.filter(e=>(e.canon||'Undecided')===c).map(e=>row(e)).join('')||'<p class="ap-muted">No entries.</p>')).join(''))+section('Alternate continuity','<p>Make an independent universe in the same multiverse, with a reference to the source universe. Existing canon is not copied or modified.</p>'+btn('story-branch','Create alternate universe',id));}
  return {title,action,body:prefix+body};
 }
@@ -126,6 +201,7 @@ async function action(act,id,route){
  }finally{busy=false;}
 }
 if(typeof document!=='undefined'){
+ installGraphEvents();
  document.addEventListener('dragstart',e=>{const card=e.target.closest('[data-scene]');if(card)e.dataTransfer.setData('text/plain',card.dataset.scene);});
  document.addEventListener('dragover',e=>{if(e.target.closest('[data-stage]'))e.preventDefault();});
  document.addEventListener('drop',e=>{const col=e.target.closest('[data-stage]');if(!col)return;e.preventDefault();stage(e.dataTransfer.getData('text/plain'),stages[Number(col.dataset.stage)]).catch(err=>alert(err.message));});
