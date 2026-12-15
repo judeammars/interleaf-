@@ -38,6 +38,9 @@ function projectCard(p){
 function projectGrid(items,universeId=''){
  return '<div class="ap-project-grid">'+items.map(projectCard).join('')+'<button type="button" class="ap-project-card ap-create" data-act="world-new-project"'+(universeId?' data-world-id="'+esc(universeId)+'"':'')+'>'+deskIcon('plus')+'<strong>New project</strong><small>Build a world of your own</small></button></div>';
 }
+function universeProjectGrid(id){
+ return '<p class="ap-muted">Group existing projects in one continuity without duplicating their content.</p><div class="ap-project-grid">'+db.folders.filter(p=>p.universeId===id).map(p=>'<div class="ap-universe-member">'+projectCard(p)+'<button class="ap-link ap-detach" type="button" data-act="world-detach-project" data-world-id="'+esc(p.id)+'">Remove from universe</button></div>').join('')+'<button type="button" class="ap-project-card ap-create" data-act="world-add-existing" data-world-id="'+esc(id)+'">'+deskIcon('plus')+'<strong>Add existing project</strong><small>Choose from your project library</small></button></div>';
+}
 function entityList(items,kind,parent=''){
  return '<div class="ap-entity-list">'+items.map(x=>{const count=kind==='multiverse'?db.universes.filter(u=>u.multiverse_id===x.id).length:db.folders.filter(p=>p.universeId===x.id).length;return '<button class="ap-entity" type="button" data-go="'+kind+'/'+esc(x.id)+'">'+deskIcon(kind==='multiverse'?'folder':'book')+'<div><strong>'+esc(x.name)+'</strong><small>'+count+' '+(kind==='multiverse'?'universes':'projects')+(kind==='universe'&&x.multiverse_id?' · '+esc(getMultiverse(x.multiverse_id)?.name||''):'')+'</small></div>'+deskIcon('arrow')+'</button>';}).join('')+btn('world-new-'+kind,'+ Add '+kind,parent)+'</div>';
 }
@@ -68,7 +71,7 @@ function render(route,id){
   else{title=m.name;action=btn('world-new-universe','+ Add universe',id,true);body=link('multiverses','← All multiverses')+heading('MULTIVERSE',m.name,m.description,btn('world-edit-multiverse','Edit details',id))+section('Universes',entityList(db.universes.filter(u=>u.multiverse_id===id),'universe',id));}
  }else if(route==='universe'){
   const u=getUniverse(id);if(!u)body=heading('NOT FOUND','Universe not found','');
-  else{title=u.name;action=btn('world-new-project','+ Add project',id,true);body=(u.multiverse_id?link('multiverse/'+u.multiverse_id,'← '+(getMultiverse(u.multiverse_id)?.name||'Multiverse')):link('universes','← All universes'))+heading('UNIVERSE',u.name,u.description,btn('world-edit-universe','Edit / move',id))+section('Projects',projectGrid(db.folders.filter(p=>p.universeId===id),id))+ApocryphaCharacters.universeSection(id);}
+  else{title=u.name;action=btn('world-add-existing','+ Add existing project',id,true)+btn('world-new-project','New project',id);body=(u.multiverse_id?link('multiverse/'+u.multiverse_id,'← '+(getMultiverse(u.multiverse_id)?.name||'Multiverse')):link('universes','← All universes'))+heading('UNIVERSE',u.name,u.description,btn('world-edit-universe','Edit / move',id))+section('Projects',universeProjectGrid(id))+ApocryphaCharacters.universeSection(id);}
  }else if(route==='project'){
   const p=getProject(id);if(!p)body=heading('NOT FOUND','Project not found','');
   else{title=p.name;action=btn('world-new-page','+ Add page',id,true);body=(p.universeId?link('universe/'+p.universeId,'← '+(getUniverse(p.universeId)?.name||'Universe')):link('projects','← All projects'))+heading('PROJECT',p.name,p.note||'Your story bible and manuscript workspace.',btn('world-edit-project','Edit / move',id))+ApocryphaStory.projectSection(id)+ApocryphaCharacters.projectSection(id)+section('Pages',pageRows(id)||'<div class="il-empty"><strong>A world waiting to be written</strong><p>Add a guide, character profile, plot outline or manuscript.</p></div>')+section('Quick templates',templateCards())+section('Archive',link('f/'+id,'Bookshelf & legacy archive'));}
@@ -136,6 +139,36 @@ async function editPage(id,projectId,parentId,type){
  }
  await navigate('writing/'+record.id);
 }
+function existingProjectPicker(u,candidates){
+ return new Promise(resolve=>{
+  const d=document.createElement('dialog');d.className='ap-existing-dialog';
+  d.innerHTML='<form><h2>Add existing projects</h2><p>Choose projects to include in <strong>'+esc(u.name)+'</strong>. Pages, characters and drafts stay intact.</p><input type="search" data-ap-search placeholder="Search projects…" aria-label="Search projects"><div class="ap-existing-list">'+candidates.map(p=>'<label class="ap-existing-option" data-search="'+esc((p.name+' '+(getUniverse(p.universeId)?.name||'Standalone')).toLowerCase())+'"><input type="checkbox" value="'+esc(p.id)+'"><span><strong>'+esc(p.name)+'</strong><small>'+esc(p.universeId?'Currently in '+(getUniverse(p.universeId)?.name||'another universe'):'Standalone project')+'</small></span></label>').join('')+'<p data-ap-empty hidden>No matching projects.</p></div><div class="ap-existing-footer"><span data-ap-count>0 selected</span><button type="button" class="il-secondary" data-ap-cancel>Cancel</button><button type="submit" class="il-primary" disabled data-ap-submit>Add selected</button></div></form>';
+  document.body.appendChild(d);let result=null;
+  const form=d.querySelector('form'),boxes=[...form.querySelectorAll('input[type=checkbox]')],search=d.querySelector('[data-ap-search]');
+  form.addEventListener('change',()=>{const n=boxes.filter(b=>b.checked).length;d.querySelector('[data-ap-count]').textContent=n+' selected';d.querySelector('[data-ap-submit]').disabled=!n;});
+  search.addEventListener('input',()=>{let n=0;d.querySelectorAll('[data-search]').forEach(el=>{el.hidden=!el.dataset.search.includes(search.value.trim().toLowerCase());if(!el.hidden)n++;});d.querySelector('[data-ap-empty]').hidden=n!==0;});
+  d.querySelector('[data-ap-cancel]').onclick=()=>d.close();
+  form.addEventListener('submit',e=>{e.preventDefault();const ids=boxes.filter(b=>b.checked).map(b=>b.value);if(ids.length){result=ids;d.close();}});
+  d.addEventListener('close',()=>{d.remove();resolve(result);},{once:true});d.showModal();
+ });
+}
+async function addExistingProjects(id,picker=existingProjectPicker,approve=message=>confirm(message)){
+ const u=getUniverse(id);if(!u)throw Error('Universe not found.');
+ const candidates=db.folders.filter(p=>p.universeId!==id);
+ if(!candidates.length){alert('No other projects are available. Create a new project instead.');return;}
+ const chosen=await picker(u,candidates);if(!chosen?.length)return;
+ const selected=candidates.filter(p=>chosen.includes(p.id));if(!selected.length)return;
+ const moving=selected.filter(p=>p.universeId);
+ if(moving.length&&!approve('Move '+moving.map(p=>p.name).join(', ')+' from their current universe to '+u.name+'? Each project belongs to one universe. Existing references will be kept.'))return;
+ await checked(localStore.from('folders').update({universe_id:id}).in('id',selected.map(p=>p.id)));
+ await navigate('universe/'+id);
+}
+async function detachProject(id,approve=message=>confirm(message)){
+ const p=getProject(id);if(!p||!p.universeId)return;
+ const u=p.universeId;
+ if(!approve('Remove '+p.name+' from this universe? The project and all its content will remain in All projects.'))return;
+ await checked(localStore.from('folders').update({universe_id:null}).eq('id',id));await navigate('universe/'+u);
+}
 let busy=false;
 async function action(act,id){
  if(busy||$('#dlg').open)return;busy=true;
@@ -145,6 +178,8 @@ async function action(act,id){
   else if(act==='world-edit-multiverse')await editContainer('multiverse',id,null);
   else if(act==='world-new-universe')await editContainer('universe',null,getMultiverse(id)?.id||null);
   else if(act==='world-edit-universe')await editContainer('universe',id,null);
+  else if(act==='world-add-existing')await addExistingProjects(id);
+  else if(act==='world-detach-project')await detachProject(id);
   else if(act==='world-new-project')await editProject(null,getUniverse(id)?.id||null);
   else if(act==='world-edit-project')await editProject(id,null);
   else if(act==='world-new-page')await editPage(null,getProject(id)?.id||context,null,null);
